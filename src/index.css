@@ -19263,12 +19263,14 @@ tr.is-map-highlighted > td {
   display: flex;
   flex-direction: column;
 }
-.counter-front-column > .counter-vitrine-section {
+.counter-front-column > .counter-vitrine-section,
+.counter-front-column > .counter-vitrine-band {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
 }
-.counter-front-column > .counter-vitrine-section > .counter-modules-grid {
+.counter-front-column > .counter-vitrine-section > .counter-modules-grid,
+.counter-front-column > .counter-vitrine-band > .counter-modules-grid {
   flex: 1 1 auto;
 }
 .counter-lateral-modules-row {
@@ -19296,7 +19298,8 @@ tr.is-map-highlighted > td {
   gap: 5px;
   width: 100%;
 }
-.counter-door-badge {
+.counter-door-badge,
+.counter-corner-hdr .counter-door-badge {
   flex: 0 0 auto;
   padding: 2px 6px;
   border-radius: 4px;
@@ -19306,7 +19309,8 @@ tr.is-map-highlighted > td {
   background: #facc15;
   color: #0f172a;
 }
-.counter-door-badge.is-primary {
+.counter-door-badge.is-primary,
+.counter-corner-hdr .counter-door-badge.is-primary {
   background: #facc15;
   color: #0f172a;
 }
@@ -19336,6 +19340,46 @@ tr.is-map-highlighted > td {
   font-size: 9.5px;
   font-weight: 800;
   cursor: pointer;
+}
+.counter-mini-toggle {
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.counter-mini-toggle:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+}
+.counter-mini-toggle:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.counter-mini-toggle {
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.counter-mini-toggle:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+}
+.counter-mini-toggle:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .counter-mini-toggle.is-add-lat {
   background: rgba(250, 204, 21, 0.2);

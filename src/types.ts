@@ -292,10 +292,14 @@ export interface ButcherCounterAerialBay {
   baseItems: ButcherCounterItem[];
 }
 
+export type ButcherCounterLateralSide = 'left' | 'right';
+
 export interface ButcherCounterAcrylicSection {
   id: string;
   title: string;
   color: string;
+  /** Physical width of each narrow acrylic column in cm (15–20 cm, default 18 cm) */
+  widthCm?: number;
   items: ButcherCounterItem[];
 }
 
@@ -313,6 +317,8 @@ export interface ButcherCounterLateralModule {
   title: string;
   subtitle: string;
   color: string;
+  /** Lateral mounting side relative to the central counter vitrine */
+  side?: ButcherCounterLateralSide;
   hooks: ButcherCounterItem[];
   baseItems: ButcherCounterItem[];
   acrylicSections: ButcherCounterAcrylicSection[];
@@ -322,6 +328,8 @@ export interface ButcherCounterCorner {
   enabled: boolean;
   title: string;
   hasTicketPanel: boolean;
+  /** Lateral mounting side for Porta 1 (defaults to 'right') */
+  side?: ButcherCounterLateralSide;
   hooks: ButcherCounterItem[];
   baseItems?: ButcherCounterItem[];
   cubas: ButcherCounterItem[];

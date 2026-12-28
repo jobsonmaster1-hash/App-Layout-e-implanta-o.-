@@ -5,6 +5,7 @@ import {
   ButcherCounterData,
   ButcherCounterItem,
   ButcherCounterLateralModule,
+  ButcherCounterLateralSide,
   ButcherCounterLowerAcrylic,
   ButcherCounterModule,
   ButcherCounterPresetKey,
@@ -22,6 +23,13 @@ export const MIN_COUNTER_SCALES = 1;
 export const MAX_COUNTER_AERIAL_BAYS = 6;
 export const MAX_COUNTER_ACRYLIC_SECTIONS = 10;
 export const MAX_COUNTER_LATERAL_MODULES = 6;
+/** Physical hook width (~1 handspan / palmo) for overhead aerial & lateral hanging pieces */
+export const COUNTER_HOOK_WIDTH_CM = 12;
+/** Narrow lower acrylic column width limits (15–20 cm each) */
+export const MIN_COUNTER_ACRYLIC_WIDTH_CM = 15;
+export const MAX_COUNTER_ACRYLIC_WIDTH_CM = 20;
+export const DEFAULT_COUNTER_ACRYLIC_WIDTH_CM = 18;
+export const COUNTER_ACRYLIC_WIDTH_PRESETS = [15, 18, 20] as const;
 
 export const COUNTER_PACKAGING_OPTIONS = [
   'Bandeja Inox',
@@ -98,6 +106,22 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
   const n = Math.round(Number(value));
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, n));
+}
+
+export function clampAcrylicWidthCm(raw: unknown): number {
+  return clampInt(
+    raw,
+    MIN_COUNTER_ACRYLIC_WIDTH_CM,
+    MAX_COUNTER_ACRYLIC_WIDTH_CM,
+    DEFAULT_COUNTER_ACRYLIC_WIDTH_CM
+  );
+}
+
+export function normalizeLateralSide(
+  raw: unknown,
+  fallback: ButcherCounterLateralSide = 'right'
+): ButcherCounterLateralSide {
+  return raw === 'left' || raw === 'right' ? raw : fallback;
 }
 
 function normalizeColor(raw: unknown, fallback = '#991b1b'): string {
@@ -186,18 +210,21 @@ export function createDefaultLowerAcrylic(): ButcherCounterLowerAcrylic {
         id: 'acs_frango',
         title: 'Cortes de Frango Fresco',
         color: '#ca8a04',
+        widthCm: DEFAULT_COUNTER_ACRYLIC_WIDTH_CM,
         items: frangoItems,
       },
       {
         id: 'acs_toscana',
         title: 'Linguiça Toscana & Embutidos',
         color: '#7f1d1d',
+        widthCm: DEFAULT_COUNTER_ACRYLIC_WIDTH_CM,
         items: toscanaItems,
       },
       {
         id: 'acs_miudos',
         title: 'Miúdos',
         color: '#0369a1',
+        widthCm: DEFAULT_COUNTER_ACRYLIC_WIDTH_CM,
         items: miudosItems,
       },
     ],
@@ -207,8 +234,9 @@ export function createDefaultLowerAcrylic(): ButcherCounterLowerAcrylic {
 function createDefaultCorner(): ButcherCounterCorner {
   return {
     enabled: true,
-    title: 'Módulo Lateral 1 — Bovinos (45°)',
+    title: 'Porta 1 — Lateral Bovinos (45°)',
     hasTicketPanel: true,
+    side: 'right',
     hooks: [
       mkItem('ch_1', 'Chã de Dentro (Vermelho)', '3201', 'Gancho', '#991b1b', '2 pç'),
       mkItem('ch_2', 'Patinho Fresco', '3202', 'Gancho', '#991b1b', '2 pç'),
@@ -225,12 +253,16 @@ function createDefaultCorner(): ButcherCounterCorner {
   };
 }
 
-export function createDefaultSuinosLateralModule(index = 2): ButcherCounterLateralModule {
+export function createDefaultSuinosLateralModule(
+  index = 2,
+  side: ButcherCounterLateralSide = 'left'
+): ButcherCounterLateralModule {
   return {
     id: makeId('lat'),
-    title: `Módulo Lateral ${index} — Suínos`,
+    title: `Porta ${index} — Suínos`,
     subtitle: 'Suínos & Especiais',
     color: '#be185d',
+    side,
     hooks: [
       mkItem(makeId('lh'), 'Pernil Suíno Fresco', '3130', 'Gancho', '#be185d', '2 pç'),
       mkItem(makeId('lh'), 'Paleta Suína Fresca', '3131', 'Gancho', '#be185d', '2 pç'),
@@ -246,6 +278,7 @@ export function createDefaultSuinosLateralModule(index = 2): ButcherCounterLater
         id: makeId('lacs'),
         title: 'Cortes Suínos & Temperados',
         color: '#be185d',
+        widthCm: DEFAULT_COUNTER_ACRYLIC_WIDTH_CM,
         items: [
           mkItem(makeId('lai'), 'Panceta Suína', '411', 'Cuba Acrílico', '#be185d', '4 kg'),
           mkItem(makeId('lai'), 'Linguiça Suína Pura', '3112', 'Cuba Acrílico', '#be185d', '4 kg'),
@@ -472,8 +505,9 @@ function normalizeAcrylicSections(
         ? s.title.trim().slice(0, 64)
         : `Acrílico ${idx + 1}`;
     const color = normalizeColor(s.color, idx === 0 ? '#ca8a04' : idx === 1 ? '#7f1d1d' : '#0369a1');
+    const widthCm = clampAcrylicWidthCm(s.widthCm);
     const items = normalizeItemList(s.items, `${prefix}i_${idx}`).slice(0, MAX_COUNTER_ACRYLIC_ITEMS);
-    out.push({ id, title, color, items });
+    out.push({ id, title, color, widthCm, items });
   });
   return out;
 }
@@ -504,15 +538,110 @@ export function getLowerAcrylicSections(data: ButcherCounterData): ButcherCounte
       id: 'acs_left',
       title: lower.leftTitle || 'Cortes de Frango Fresco',
       color: '#ca8a04',
+      widthCm: DEFAULT_COUNTER_ACRYLIC_WIDTH_CM,
       items: lower.leftItems || [],
     },
     {
       id: 'acs_right',
       title: lower.rightTitle || 'Linguiça Toscana & Embutidos',
       color: '#7f1d1d',
+      widthCm: DEFAULT_COUNTER_ACRYLIC_WIDTH_CM,
       items: lower.rightItems || [],
     },
   ];
+}
+
+export interface CounterLateralDoorDescriptor {
+  kind: 'primary' | 'extra';
+  doorNumber: number;
+  side: ButcherCounterLateralSide;
+  id: string;
+  title: string;
+}
+
+export type CounterLateralSideMode = 'none' | 'left' | 'right' | 'both';
+
+export function getCounterLateralDoorsBySide(data: ButcherCounterData): {
+  left: CounterLateralDoorDescriptor[];
+  right: CounterLateralDoorDescriptor[];
+} {
+  const left: CounterLateralDoorDescriptor[] = [];
+  const right: CounterLateralDoorDescriptor[] = [];
+  if (!data.corner.enabled) {
+    return { left, right };
+  }
+  const primarySide = normalizeLateralSide(data.corner.side, 'right');
+  const primaryDesc: CounterLateralDoorDescriptor = {
+    kind: 'primary',
+    doorNumber: 1,
+    side: primarySide,
+    id: 'corner_primary',
+    title: data.corner.title || 'Porta 1',
+  };
+  if (primarySide === 'left') left.push(primaryDesc);
+  else right.push(primaryDesc);
+
+  (data.corner.sideModules || []).forEach((sm, idx) => {
+    const side = normalizeLateralSide(sm.side, 'right');
+    const desc: CounterLateralDoorDescriptor = {
+      kind: 'extra',
+      doorNumber: idx + 2,
+      side,
+      id: sm.id,
+      title: sm.title || `Porta ${idx + 2}`,
+    };
+    if (side === 'left') left.push(desc);
+    else right.push(desc);
+  });
+
+  return { left, right };
+}
+
+export function getCounterLateralSideMode(data: ButcherCounterData): CounterLateralSideMode {
+  const { left, right } = getCounterLateralDoorsBySide(data);
+  if (left.length > 0 && right.length > 0) return 'both';
+  if (left.length > 0) return 'left';
+  if (right.length > 0) return 'right';
+  return 'none';
+}
+
+export function applyCounterLateralSidePreset(
+  data: ButcherCounterData,
+  mode: 'left' | 'right' | 'both'
+): ButcherCounterData {
+  const existing = data.corner.sideModules || [];
+  if (mode === 'left' || mode === 'right') {
+    return {
+      ...data,
+      corner: {
+        ...data.corner,
+        enabled: true,
+        side: mode,
+        sideModules: existing.map((sm) => ({ ...sm, side: mode })),
+      },
+    };
+  }
+  // mode === 'both': keep Porta 1 on its side (default 'right') and ensure at least 1 door on the opposite side
+  const primarySide = normalizeLateralSide(data.corner.side, 'right');
+  const oppositeSide: ButcherCounterLateralSide = primarySide === 'right' ? 'left' : 'right';
+  let nextSideModules: ButcherCounterLateralModule[];
+  if (existing.length === 0) {
+    nextSideModules = [createDefaultSuinosLateralModule(2, oppositeSide)];
+  } else {
+    const hasOpposite = existing.some((sm) => normalizeLateralSide(sm.side, 'right') === oppositeSide);
+    nextSideModules = hasOpposite
+      ? existing
+      : existing.map((sm, idx) => (idx === 0 ? { ...sm, side: oppositeSide } : sm));
+  }
+  return {
+    ...data,
+    corner: {
+      ...data.corner,
+      enabled: true,
+      side: primarySide,
+      sideModules: nextSideModules,
+    },
+  };
 }
 
 export function normalizeButcherCounter(raw: unknown): ButcherCounterData {
@@ -589,9 +718,10 @@ export function normalizeButcherCounter(raw: unknown): ButcherCounterData {
         title:
           typeof sm.title === 'string' && sm.title.trim()
             ? sm.title.trim().slice(0, 64)
-            : `Módulo Lateral ${idx + 2}`,
+            : `Porta ${idx + 2} — Lateral`,
         subtitle: typeof sm.subtitle === 'string' ? sm.subtitle.trim().slice(0, 64) : '',
         color: normalizeColor(sm.color, '#be185d'),
+        side: normalizeLateralSide(sm.side, 'right'),
         hooks: normalizeItemList(sm.hooks, `lh_${idx}`),
         baseItems: normalizeItemList(sm.baseItems, `lb_${idx}`),
         acrylicSections: normalizeAcrylicSections(sm.acrylicSections, `lacs_${idx}`),
@@ -623,8 +753,20 @@ export function normalizeButcherCounter(raw: unknown): ButcherCounterData {
       sections = normalizeAcrylicSections(rawLower.sections, 'acs');
     } else {
       sections = [
-        { id: 'acs_frango', title: leftTitle, color: '#ca8a04', items: leftItems },
-        { id: 'acs_toscana', title: rightTitle, color: '#7f1d1d', items: rightItems },
+        {
+          id: 'acs_frango',
+          title: leftTitle,
+          color: '#ca8a04',
+          widthCm: DEFAULT_COUNTER_ACRYLIC_WIDTH_CM,
+          items: leftItems,
+        },
+        {
+          id: 'acs_toscana',
+          title: rightTitle,
+          color: '#7f1d1d',
+          widthCm: DEFAULT_COUNTER_ACRYLIC_WIDTH_CM,
+          items: rightItems,
+        },
       ];
       // Migrate legacy corner.cubas entries (e.g. Miúdos) into a 3rd acrylic section without duplicating
       const existingNames = new Set(
@@ -638,6 +780,7 @@ export function normalizeButcherCounter(raw: unknown): ButcherCounterData {
           id: 'acs_miudos',
           title: 'Miúdos & Especiais',
           color: '#0369a1',
+          widthCm: DEFAULT_COUNTER_ACRYLIC_WIDTH_CM,
           items: extraFromCubas.slice(0, MAX_COUNTER_ACRYLIC_ITEMS),
         });
       }
@@ -666,6 +809,7 @@ export function normalizeButcherCounter(raw: unknown): ButcherCounterData {
         ? rawCorner.title.trim().slice(0, 64)
         : defaultCorner.title,
     hasTicketPanel: rawCorner.hasTicketPanel !== false,
+    side: normalizeLateralSide(rawCorner.side, 'right'),
     hooks: normalizeItemList(rawCorner.hooks, 'ch'),
     baseItems: Array.isArray(rawCorner.baseItems)
       ? normalizeItemList(rawCorner.baseItems, 'cb')
@@ -715,6 +859,7 @@ export function sanitizeButcherCounterForFirestore(
       id: s.id,
       title: s.title.trim() || `Acrílico ${idx + 1}`,
       color: s.color,
+      widthCm: clampAcrylicWidthCm(s.widthCm),
       items: s.items.map(sanitizeItem),
     }));
 
@@ -768,14 +913,16 @@ export function sanitizeButcherCounterForFirestore(
       enabled: clean.corner.enabled,
       title: clean.corner.title,
       hasTicketPanel: clean.corner.hasTicketPanel,
+      side: normalizeLateralSide(clean.corner.side, 'right'),
       hooks: clean.corner.hooks.map(sanitizeItem),
       baseItems: (clean.corner.baseItems || []).map(sanitizeItem),
       cubas: clean.corner.cubas.map(sanitizeItem),
-      sideModules: (clean.corner.sideModules || []).map((sm) => ({
+      sideModules: (clean.corner.sideModules || []).map((sm, idx) => ({
         id: sm.id,
-        title: sm.title.trim() || 'Módulo Lateral',
+        title: sm.title.trim() || `Porta ${idx + 2}`,
         subtitle: sm.subtitle,
         color: sm.color,
+        side: normalizeLateralSide(sm.side, 'right'),
         hooks: sm.hooks.map(sanitizeItem),
         baseItems: sm.baseItems.map(sanitizeItem),
         acrylicSections: sanitizeSections(sm.acrylicSections),
@@ -1196,7 +1343,8 @@ export function updateCounterLowerAcrylic(
 export function addCounterAcrylicSection(
   data: ButcherCounterData,
   title?: string,
-  color = '#991b1b'
+  color = '#991b1b',
+  widthCm = DEFAULT_COUNTER_ACRYLIC_WIDTH_CM
 ): ButcherCounterData {
   const current = data.lowerAcrylic ?? createDefaultLowerAcrylic();
   const sections = getLowerAcrylicSections(data);
@@ -1206,6 +1354,7 @@ export function addCounterAcrylicSection(
     id: makeId('acs'),
     title: (title || `Acrílico ${idx} — Novos Cortes`).slice(0, 64),
     color: normalizeColor(color, '#991b1b'),
+    widthCm: clampAcrylicWidthCm(widthCm),
     items: [],
   };
   return {
@@ -1236,7 +1385,7 @@ export function removeCounterAcrylicSection(
 export function updateCounterAcrylicSection(
   data: ButcherCounterData,
   sectionId: string,
-  patch: Partial<Pick<ButcherCounterAcrylicSection, 'title' | 'color'>>
+  patch: Partial<Pick<ButcherCounterAcrylicSection, 'title' | 'color' | 'widthCm'>>
 ): ButcherCounterData {
   const current = data.lowerAcrylic ?? createDefaultLowerAcrylic();
   const sections = getLowerAcrylicSections(data).map((s) =>
@@ -1245,6 +1394,7 @@ export function updateCounterAcrylicSection(
           ...s,
           ...(typeof patch.title === 'string' ? { title: patch.title.slice(0, 64) } : {}),
           ...(patch.color !== undefined ? { color: normalizeColor(patch.color, s.color) } : {}),
+          ...(patch.widthCm !== undefined ? { widthCm: clampAcrylicWidthCm(patch.widthCm) } : {}),
         }
       : s
   );
@@ -1318,13 +1468,14 @@ export function updateCounterAerialBayTitle(
 
 export function updateCounterCorner(
   data: ButcherCounterData,
-  patch: Partial<Pick<ButcherCounterCorner, 'enabled' | 'title' | 'hasTicketPanel'>>
+  patch: Partial<Pick<ButcherCounterCorner, 'enabled' | 'title' | 'hasTicketPanel' | 'side'>>
 ): ButcherCounterData {
   return {
     ...data,
     corner: {
       ...data.corner,
       ...patch,
+      ...(patch.side !== undefined ? { side: normalizeLateralSide(patch.side, 'right') } : {}),
       title:
         typeof patch.title === 'string'
           ? patch.title.slice(0, 64)
@@ -1335,19 +1486,24 @@ export function updateCounterCorner(
 
 export function addCounterLateralModule(
   data: ButcherCounterData,
-  presetKind: 'suinos' | 'custom' = 'suinos'
+  presetKind: 'suinos' | 'custom' = 'suinos',
+  side?: ButcherCounterLateralSide
 ): ButcherCounterData {
   const existing = data.corner.sideModules || [];
   if (existing.length >= MAX_COUNTER_LATERAL_MODULES) return data;
   const nextIndex = existing.length + 2;
+  const primarySide = normalizeLateralSide(data.corner.side, 'right');
+  const resolvedSide: ButcherCounterLateralSide =
+    side ?? (existing.length === 0 ? (primarySide === 'right' ? 'left' : 'right') : primarySide);
   const mod: ButcherCounterLateralModule =
     presetKind === 'suinos'
-      ? createDefaultSuinosLateralModule(nextIndex)
+      ? createDefaultSuinosLateralModule(nextIndex, resolvedSide)
       : {
           id: makeId('lat'),
-          title: `Módulo Lateral ${nextIndex} — Novo Setor`,
+          title: `Porta ${nextIndex} — Novo Setor`,
           subtitle: 'Setor Editável',
           color: '#334155',
+          side: resolvedSide,
           hooks: [],
           baseItems: [],
           acrylicSections: [
@@ -1355,6 +1511,7 @@ export function addCounterLateralModule(
               id: makeId('lacs'),
               title: 'Acrílico Inferior',
               color: '#334155',
+              widthCm: DEFAULT_COUNTER_ACRYLIC_WIDTH_CM,
               items: [],
             },
           ],
@@ -1386,7 +1543,7 @@ export function removeCounterLateralModule(
 export function updateCounterLateralModule(
   data: ButcherCounterData,
   lateralId: string,
-  patch: Partial<Pick<ButcherCounterLateralModule, 'title' | 'subtitle' | 'color'>>
+  patch: Partial<Pick<ButcherCounterLateralModule, 'title' | 'subtitle' | 'color' | 'side'>>
 ): ButcherCounterData {
   const existing = data.corner.sideModules || [];
   return {
@@ -1400,6 +1557,9 @@ export function updateCounterLateralModule(
               ...(typeof patch.title === 'string' ? { title: patch.title.slice(0, 64) } : {}),
               ...(typeof patch.subtitle === 'string' ? { subtitle: patch.subtitle.slice(0, 64) } : {}),
               ...(patch.color !== undefined ? { color: normalizeColor(patch.color, m.color) } : {}),
+              ...(patch.side !== undefined
+                ? { side: normalizeLateralSide(patch.side, normalizeLateralSide(m.side, 'right')) }
+                : {}),
             }
           : m
       ),
@@ -1431,7 +1591,8 @@ export function addCounterLateralAcrylicSection(
   data: ButcherCounterData,
   lateralId: string,
   title?: string,
-  color?: string
+  color?: string,
+  widthCm = DEFAULT_COUNTER_ACRYLIC_WIDTH_CM
 ): ButcherCounterData {
   const existing = data.corner.sideModules || [];
   return {
@@ -1450,6 +1611,7 @@ export function addCounterLateralAcrylicSection(
               id: makeId('lacs'),
               title: (title || `Acrílico ${idx}`).slice(0, 64),
               color: normalizeColor(color, m.color),
+              widthCm: clampAcrylicWidthCm(widthCm),
               items: [],
             },
           ],
@@ -1482,7 +1644,7 @@ export function updateCounterLateralAcrylicSection(
   data: ButcherCounterData,
   lateralId: string,
   sectionId: string,
-  patch: Partial<Pick<ButcherCounterAcrylicSection, 'title' | 'color'>>
+  patch: Partial<Pick<ButcherCounterAcrylicSection, 'title' | 'color' | 'widthCm'>>
 ): ButcherCounterData {
   const existing = data.corner.sideModules || [];
   return {
@@ -1499,6 +1661,9 @@ export function updateCounterLateralAcrylicSection(
                       ...s,
                       ...(typeof patch.title === 'string' ? { title: patch.title.slice(0, 64) } : {}),
                       ...(patch.color !== undefined ? { color: normalizeColor(patch.color, s.color) } : {}),
+                      ...(patch.widthCm !== undefined
+                        ? { widthCm: clampAcrylicWidthCm(patch.widthCm) }
+                        : {}),
                     }
                   : s
               ),

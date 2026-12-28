@@ -1,5 +1,11 @@
 import { ButcherCounterData, ButcherCounterZoneKey } from '../types';
-import { getLowerAcrylicSections, trayCellKey } from './butcherCounter';
+import {
+  clampAcrylicWidthCm,
+  COUNTER_HOOK_WIDTH_CM,
+  getLowerAcrylicSections,
+  normalizeLateralSide,
+  trayCellKey,
+} from './butcherCounter';
 import {
   LABEL_HEIGHT_MM,
   LABEL_PAGE_HEIGHT_MM,
@@ -139,7 +145,7 @@ export function buildSynchronizedCounterLabels(options: {
         pushItem({
           id: it.id,
           zone: 'aerial_hook',
-          zoneLabel: `Aéreo V${bIdx + 1} · Gancho`,
+          zoneLabel: `Aéreo V${bIdx + 1} · Gancho ${COUNTER_HOOK_WIDTH_CM} cm`,
           groupTitle: bay.title,
           shortAddress: `V${bIdx + 1} · G${idx + 1}`,
           name: it.name,
@@ -189,13 +195,14 @@ export function buildSynchronizedCounterLabels(options: {
     }
   });
 
-  // 3. 45° angled corner module + Side-by-side lower acrylics + 2nd+ lateral modules
+  // 3. Lateral doors (Porta 1 / Porta 2...) + narrow lower acrylics (15–20 cm)
+  const primarySideLbl = normalizeLateralSide(counter.corner.side, 'right') === 'left' ? 'Esq.' : 'Dir.';
   if (counter.corner.enabled && moduleFilterId === 'all') {
     counter.corner.hooks.forEach((it, idx) => {
       pushItem({
         id: it.id,
         zone: 'corner_hook',
-        zoneLabel: 'Lateral 45° · Gancho',
+        zoneLabel: `Porta 1 (${primarySideLbl}) · Gancho ${COUNTER_HOOK_WIDTH_CM} cm`,
         groupTitle: counter.corner.title,
         shortAddress: `45° · G${idx + 1}`,
         name: it.name,
@@ -209,7 +216,7 @@ export function buildSynchronizedCounterLabels(options: {
       pushItem({
         id: it.id,
         zone: 'corner_base',
-        zoneLabel: 'Lateral 45° · Base Bovinos',
+        zoneLabel: `Porta 1 (${primarySideLbl}) · Base Bovinos`,
         groupTitle: counter.corner.title,
         shortAddress: `45° · B${idx + 1}`,
         name: it.name,
@@ -223,7 +230,7 @@ export function buildSynchronizedCounterLabels(options: {
       pushItem({
         id: it.id,
         zone: 'corner_cuba',
-        zoneLabel: 'Lateral 45° · Cuba',
+        zoneLabel: `Porta 1 (${primarySideLbl}) · Cuba`,
         groupTitle: counter.corner.title,
         shortAddress: `45° · C${idx + 1}`,
         name: it.name,
@@ -240,11 +247,12 @@ export function buildSynchronizedCounterLabels(options: {
     sections.forEach((sec, sIdx) => {
       const legacyZone: ButcherCounterZoneKey =
         sIdx === 0 ? 'acrylic_left' : sIdx === 1 ? 'acrylic_right' : 'acrylic_section';
+      const wCm = clampAcrylicWidthCm(sec.widthCm);
       sec.items.forEach((it, idx) => {
         pushItem({
           id: it.id,
           zone: legacyZone,
-          zoneLabel: `Acrílico · ${sec.title}`,
+          zoneLabel: `Acrílico ${wCm} cm · ${sec.title}`,
           groupTitle: sec.title,
           shortAddress: `ACR${sIdx + 1} · ${idx + 1}`,
           name: it.name,
@@ -259,12 +267,14 @@ export function buildSynchronizedCounterLabels(options: {
 
   if (counter.corner.enabled && moduleFilterId === 'all') {
     (counter.corner.sideModules || []).forEach((sm, smIdx) => {
-      const tag = `L${smIdx + 2}`;
+      const doorNum = smIdx + 2;
+      const tag = `L${doorNum}`;
+      const sideLbl = normalizeLateralSide(sm.side, 'right') === 'left' ? 'Esq.' : 'Dir.';
       sm.hooks.forEach((it, idx) => {
         pushItem({
           id: it.id,
           zone: 'lateral_hook',
-          zoneLabel: `${sm.title} · Gancho`,
+          zoneLabel: `Porta ${doorNum} (${sideLbl}) · Gancho ${COUNTER_HOOK_WIDTH_CM} cm`,
           groupTitle: sm.title,
           shortAddress: `${tag} · G${idx + 1}`,
           name: it.name,
@@ -278,7 +288,7 @@ export function buildSynchronizedCounterLabels(options: {
         pushItem({
           id: it.id,
           zone: 'lateral_base',
-          zoneLabel: `${sm.title} · Base`,
+          zoneLabel: `Porta ${doorNum} (${sideLbl}) · Base`,
           groupTitle: sm.title,
           shortAddress: `${tag} · B${idx + 1}`,
           name: it.name,
@@ -289,11 +299,12 @@ export function buildSynchronizedCounterLabels(options: {
         });
       });
       sm.acrylicSections.forEach((sec, sIdx) => {
+        const wCm = clampAcrylicWidthCm(sec.widthCm);
         sec.items.forEach((it, idx) => {
           pushItem({
             id: it.id,
             zone: 'lateral_acrylic',
-            zoneLabel: `${sm.title} · ${sec.title}`,
+            zoneLabel: `Porta ${doorNum} (${sideLbl}) · Acrílico ${wCm} cm`,
             groupTitle: sec.title,
             shortAddress: `${tag} · A${sIdx + 1}.${idx + 1}`,
             name: it.name,

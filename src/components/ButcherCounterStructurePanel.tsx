@@ -1,15 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ButcherCounterData } from '../types';
+import { ButcherCounterData, ButcherCounterLateralSide } from '../types';
 import {
   addCounterAcrylicSection,
   addCounterAerialBay,
   addCounterLateralModule,
   addCounterModule,
+  applyCounterLateralSidePreset,
+  clampAcrylicWidthCm,
   cloneButcherCounter,
+  COUNTER_ACRYLIC_WIDTH_PRESETS,
   COUNTER_SECTOR_COLORS,
   createCounterPreset25,
   createCounterPreset36,
   duplicateCounterModule,
+  getCounterLateralSideMode,
   getLowerAcrylicSections,
   MAX_COUNTER_ACRYLIC_SECTIONS,
   MAX_COUNTER_AERIAL_BAYS,
@@ -22,6 +26,7 @@ import {
   MIN_COUNTER_MODULES,
   MIN_COUNTER_ROWS,
   MIN_COUNTER_SCALES,
+  normalizeLateralSide,
   removeCounterAcrylicSection,
   removeCounterAerialBay,
   removeCounterLateralModule,
@@ -61,6 +66,10 @@ export const ButcherCounterStructurePanel: React.FC<ButcherCounterStructurePanel
   const acrylicEnabled = lowerAcrylic ? lowerAcrylic.enabled : true;
   const acrylicSections = getLowerAcrylicSections(draft);
   const sideModules = draft.corner.sideModules || [];
+  const lateralSideMode = getCounterLateralSideMode(draft);
+  const primaryCornerSide = normalizeLateralSide(draft.corner.side, 'right');
+  const lateralSideMode = getCounterLateralSideMode(draft);
+  const primaryCornerSide = normalizeLateralSide(draft.corner.side, 'right');
 
   const handleDiscard = () => {
     setDraft(cloneButcherCounter(counter));
@@ -315,10 +324,10 @@ export const ButcherCounterStructurePanel: React.FC<ButcherCounterStructurePanel
           </div>
         </div>
 
-        {/* Lower Side-by-Side Acrylic Modules (in 45° Lateral Base) */}
+        {/* Lower Narrow 15-20 cm Acrylic Modules (Vertical Parameter Columns) */}
         <div className="counter-cfg-box">
           <div className="counter-cfg-box-hdr">
-            <strong>🧊 Acrílicos Lado a Lado no 45° ({acrylicSections.length})</strong>
+            <strong>🧊 Acrílicos Estreitos 15–20 cm ({acrylicSections.length})</strong>
             <button
               type="button"
               className="btn"
@@ -352,6 +361,24 @@ export const ButcherCounterStructurePanel: React.FC<ButcherCounterStructurePanel
                     aria-label={`Título do acrílico ${idx + 1}`}
                   />
                   <select
+                    className="counter-cfg-width-select"
+                    value={clampAcrylicWidthCm(sec.widthCm)}
+                    onChange={(e) =>
+                      setDraft((prev) =>
+                        updateCounterAcrylicSection(prev, sec.id, {
+                          widthCm: Number(e.target.value),
+                        })
+                      )
+                    }
+                    aria-label={`Largura em cm do acrílico ${idx + 1}`}
+                  >
+                    {COUNTER_ACRYLIC_WIDTH_PRESETS.map((cm) => (
+                      <option key={cm} value={cm}>
+                        {cm} cm
+                      </option>
+                    ))}
+                  </select>
+                  <select
                     value={sec.color}
                     onChange={(e) =>
                       setDraft((prev) =>
@@ -382,34 +409,55 @@ export const ButcherCounterStructurePanel: React.FC<ButcherCounterStructurePanel
           </div>
         </div>
 
-        {/* Lateral Modules (45° Primary + 2º Módulo Suínos, etc.) */}
+        {/* Lateral Doors (Porta 1, Porta 2... — Left, Right, or Both Sides) */}
         <div className="counter-cfg-box">
           <div className="counter-cfg-box-hdr">
-            <strong>📐 Módulos Laterais ({draft.corner.enabled ? 1 + sideModules.length : 0})</strong>
+            <strong>🚪 Portas Laterais ({draft.corner.enabled ? 1 + sideModules.length : 0})</strong>
             <div className="bar-group">
+              <div className="counter-side-preset-group" role="group" aria-label="Disposição das portas laterais">
+                <button
+                  type="button"
+                  className={`counter-side-quick-pill ${lateralSideMode === 'left' ? 'is-active' : ''}`}
+                  onClick={() => setDraft((prev) => applyCounterLateralSidePreset(prev, 'left'))}
+                >
+                  ◧ Esquerda
+                </button>
+                <button
+                  type="button"
+                  className={`counter-side-quick-pill ${lateralSideMode === 'right' ? 'is-active' : ''}`}
+                  onClick={() => setDraft((prev) => applyCounterLateralSidePreset(prev, 'right'))}
+                >
+                  ◨ Direita
+                </button>
+                <button
+                  type="button"
+                  className={`counter-side-quick-pill ${lateralSideMode === 'both' ? 'is-active' : ''}`}
+                  onClick={() => setDraft((prev) => applyCounterLateralSidePreset(prev, 'both'))}
+                >
+                  ◫ 2 Lados
+                </button>
+              </div>
               <button
                 type="button"
                 className="btn btn-gold"
                 disabled={sideModules.length >= MAX_COUNTER_LATERAL_MODULES}
-                onClick={() => setDraft((prev) => addCounterLateralModule(prev, 'suinos'))}
+                onClick={() => setDraft((prev) => addCounterLateralModule(prev, 'suinos', 'left'))}
               >
-                + 2º Mód. (Suínos)
+                + Porta Esq.
               </button>
               <button
                 type="button"
                 className="btn"
                 disabled={sideModules.length >= MAX_COUNTER_LATERAL_MODULES}
-                onClick={() => setDraft((prev) => addCounterLateralModule(prev, 'custom'))}
+                onClick={() => setDraft((prev) => addCounterLateralModule(prev, 'suinos', 'right'))}
               >
-                + Mód. Livre
+                + Porta Dir.
               </button>
             </div>
           </div>
           <div className="counter-cfg-rows">
             <div className="counter-cfg-row">
-              <span className="counter-cfg-idx" style={{ backgroundColor: '#991b1b', color: '#fff' }}>
-                45°
-              </span>
+              <span className="counter-cfg-door-badge">PORTA 1</span>
               <input
                 type="text"
                 value={draft.corner.title}
@@ -418,12 +466,27 @@ export const ButcherCounterStructurePanel: React.FC<ButcherCounterStructurePanel
                     updateCounterCorner(prev, { title: e.target.value })
                   )
                 }
-                aria-label="Título do módulo lateral 45 graus"
+                aria-label="Título da Porta 1"
               />
+              <select
+                className="counter-cfg-side-select"
+                value={primaryCornerSide}
+                onChange={(e) =>
+                  setDraft((prev) =>
+                    updateCounterCorner(prev, {
+                      side: e.target.value as ButcherCounterLateralSide,
+                    })
+                  )
+                }
+                aria-label="Lado da Porta 1"
+              >
+                <option value="left">◀ Esquerda</option>
+                <option value="right">Direita ▶</option>
+              </select>
               <button
                 type="button"
                 className="counter-cfg-icon-btn is-del"
-                title={draft.corner.enabled ? 'Desativar módulo lateral' : 'Ativar módulo lateral'}
+                title={draft.corner.enabled ? 'Desativar portas laterais' : 'Ativar portas laterais'}
                 onClick={() =>
                   setDraft((prev) =>
                     updateCounterCorner(prev, { enabled: !prev.corner.enabled })
@@ -435,8 +498,8 @@ export const ButcherCounterStructurePanel: React.FC<ButcherCounterStructurePanel
             </div>
             {sideModules.map((sm, idx) => (
               <div key={sm.id} className="counter-cfg-row">
-                <span className="counter-cfg-idx" style={{ backgroundColor: sm.color, color: '#fff' }}>
-                  L{idx + 2}
+                <span className="counter-cfg-door-badge" style={{ backgroundColor: sm.color, color: '#fff' }}>
+                  PORTA {idx + 2}
                 </span>
                 <input
                   type="text"
@@ -446,8 +509,23 @@ export const ButcherCounterStructurePanel: React.FC<ButcherCounterStructurePanel
                       updateCounterLateralModule(prev, sm.id, { title: e.target.value })
                     )
                   }
-                  aria-label={`Título do módulo lateral ${idx + 2}`}
+                  aria-label={`Título da Porta ${idx + 2}`}
                 />
+                <select
+                  className="counter-cfg-side-select"
+                  value={normalizeLateralSide(sm.side, 'right')}
+                  onChange={(e) =>
+                    setDraft((prev) =>
+                      updateCounterLateralModule(prev, sm.id, {
+                        side: e.target.value as ButcherCounterLateralSide,
+                      })
+                    )
+                  }
+                  aria-label={`Lado da Porta ${idx + 2}`}
+                >
+                  <option value="left">◀ Esquerda</option>
+                  <option value="right">Direita ▶</option>
+                </select>
                 <select
                   value={sm.color}
                   onChange={(e) =>
@@ -455,7 +533,7 @@ export const ButcherCounterStructurePanel: React.FC<ButcherCounterStructurePanel
                       updateCounterLateralModule(prev, sm.id, { color: e.target.value })
                     )
                   }
-                  aria-label={`Setor do módulo lateral ${idx + 2}`}
+                  aria-label={`Setor da Porta ${idx + 2}`}
                 >
                   {COUNTER_SECTOR_COLORS.map((sc) => (
                     <option key={sc.color} value={sc.color}>
@@ -469,7 +547,7 @@ export const ButcherCounterStructurePanel: React.FC<ButcherCounterStructurePanel
                   onClick={() =>
                     setDraft((prev) => removeCounterLateralModule(prev, sm.id))
                   }
-                  title="Remover módulo lateral"
+                  title="Remover porta lateral"
                 >
                   ×
                 </button>

@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ButcherCounterData,
   ButcherCounterItem,
+  ButcherCounterLateralModule,
+  ButcherCounterLateralSide,
   ButcherCounterZoneKey,
   CatalogItem,
   StoreInfo,
@@ -12,7 +14,11 @@ import {
   addCounterLateralAcrylicSection,
   addCounterLateralModule,
   addCounterModule,
+  applyCounterLateralSidePreset,
+  clampAcrylicWidthCm,
   computeButcherCounterStats,
+  COUNTER_ACRYLIC_WIDTH_PRESETS,
+  COUNTER_HOOK_WIDTH_CM,
   COUNTER_PACKAGING_OPTIONS,
   COUNTER_REFERENCE_IMAGES,
   COUNTER_SECTOR_COLORS,
@@ -20,6 +26,8 @@ import {
   createCounterPreset36,
   duplicateCounterModule,
   duplicateCounterTrayToEmpty,
+  getCounterLateralDoorsBySide,
+  getCounterLateralSideMode,
   getLowerAcrylicSections,
   MAX_COUNTER_ACRYLIC_ITEMS,
   MAX_COUNTER_ACRYLIC_SECTIONS,
@@ -38,6 +46,7 @@ import {
   moveCounterListItem,
   moveCounterModule,
   moveOrSwapCounterTray,
+  normalizeLateralSide,
   removeCounterAcrylicSection,
   removeCounterAerialBay,
   removeCounterLateralAcrylicSection,
@@ -191,6 +200,12 @@ export const ButcherCounterView: React.FC<ButcherCounterViewProps> = ({
   const lowerAcrylicEnabled = counter.lowerAcrylic ? counter.lowerAcrylic.enabled : true;
   const acrylicSections = useMemo(() => getLowerAcrylicSections(counter), [counter]);
   const sideModules = counter.corner.sideModules || [];
+  const lateralDoors = useMemo(() => getCounterLateralDoorsBySide(counter), [counter]);
+  const lateralSideMode = useMemo(() => getCounterLateralSideMode(counter), [counter]);
+  const primaryCornerSide = normalizeLateralSide(counter.corner.side, 'right');
+  const lateralDoors = useMemo(() => getCounterLateralDoorsBySide(counter), [counter]);
+  const lateralSideMode = useMemo(() => getCounterLateralSideMode(counter), [counter]);
+  const primaryCornerSide = normalizeLateralSide(counter.corner.side, 'right');
   const unifiedMemory = useMemo(() => buildUnifiedMasterMemory(catalog), [catalog]);
   const modalPullHits = useMemo(() => {
     if (!modalPullQuery.trim()) return [];
@@ -741,6 +756,2088 @@ export const ButcherCounterView: React.FC<ButcherCounterViewProps> = ({
     );
   };
 
+  const renderPrimaryCornerModule = (side: ButcherCounterLateralSide) => {
+    const sideLabel = side === 'left' ? 'Esquerda' : 'Direita';
+    const baseItems = counter.corner.baseItems || [];
+    return (
+      <aside
+        key="primary-door-1"
+        className={`counter-corner-col is-${side}`}
+        aria-label={`Porta 1 (${sideLabel})`}
+        data-testid="corner-primary-col"
+      >
+        <div className="counter-corner-hdr">
+          <div className="counter-corner-title-row">
+            <span className="counter-door-badge is-primary">PORTA 1</span>
+            <input
+              type="text"
+              className="counter-corner-title-input no-print"
+              value={counter.corner.title}
+              onChange={(e) =>
+                onChangeCounter(
+                  updateCounterCorner(counter, { title: e.target.value }),
+                  'Renomear Porta 1'
+                )
+              }
+              aria-label="Título da Porta 1"
+            />
+            <strong className="counter-print-only">{counter.corner.title}</strong>
+          </div>
+          <div className="counter-corner-hdr-actions no-print">
+            <select
+              className="counter-door-side-select"
+              value={primaryCornerSide}
+              aria-label="Lado da Porta 1"
+              onChange={(e) => {
+                const nextSide = normalizeLateralSide(e.target.value, 'right');
+                onChangeCounter(
+                  updateCounterCorner(counter, { side: nextSide }),
+                  `Mover Porta 1 para ${nextSide === 'left' ? 'Esquerda' : 'Direita'}`
+                );
+              }}
+            >
+              <option value="left">◧ Esq.</option>
+              <option value="right">◨ Dir.</option>
+            </select>
+            <button
+              type="button"
+              className="counter-mini-toggle"
+              title="Mostrar/ocultar painel de senha"
+              onClick={() =>
+                onChangeCounter(
+                  updateCounterCorner(counter, { hasTicketPanel: !counter.corner.hasTicketPanel }),
+                  'Alternar painel de senha'
+                )
+              }
+            >
+              Senha {counter.corner.hasTicketPanel ? '✓' : '—'}
+            </button>
+            {sideModules.length < MAX_COUNTER_LATERAL_MODULES && (
+              <>
+                <button
+                  type="button"
+                  className="counter-mini-toggle is-add-lat"
+                  data-testid="add-lateral-left-btn"
+                  title="Adicionar nova porta lateral à esquerda"
+                  onClick={() => {
+                    onChangeCounter(
+                      addCounterLateralModule(counter, 'suinos', 'left'),
+                      'Adicionar porta lateral esquerda'
+                    );
+                    onNotify?.('➕ Nova porta lateral adicionada à Esquerda!');
+                  }}
+                >
+                  + Porta Esq.
+                </button>
+                <button
+                  type="button"
+                  className="counter-mini-toggle is-add-lat"
+                  data-testid="add-lateral-module-btn"
+                  title="Adicionar nova porta lateral à direita"
+                  onClick={() => {
+                    onChangeCounter(
+                      addCounterLateralModule(counter, 'suinos', 'right'),
+                      'Adicionar porta lateral direita'
+                    );
+                    onNotify?.('➕ Nova porta lateral adicionada à Direita!');
+                  }}
+                >
+                  + Porta Dir.
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="counter-mini-toggle is-danger"
+              title="Desativar portas laterais"
+              onClick={() =>
+                onChangeCounter(
+                  updateCounterCorner(counter, { enabled: false }),
+                  'Desativar módulo lateral'
+                )
+              }
+            >
+              ×
+            </button>
+          </div>
+        </div>
+
+        {counter.corner.hasTicketPanel && (
+          <div className="counter-senha-box">
+            <span>SENHA</span>
+            <strong>218</strong>
+          </div>
+        )}
+
+        {/* Narrow 12 cm Hanging Hooks */}
+        <div className="counter-corner-section">
+          <div className="counter-corner-subhdr">
+            <span>🪝 Ganchos ({COUNTER_HOOK_WIDTH_CM} cm/peça · {counter.corner.hooks.length})</span>
+            <button
+              type="button"
+              className="counter-mini-add no-print"
+              disabled={counter.corner.hooks.length >= MAX_COUNTER_LIST_ITEMS}
+              onClick={() =>
+                openListEditor('corner_hook', `${counter.corner.title} · Novo Gancho`)
+              }
+            >
+              + Gancho
+            </button>
+          </div>
+          <div className="counter-corner-hooks-rail">
+            {counter.corner.hooks.length === 0 ? (
+              <div className="counter-empty-hint">Sem ganchos. Clique em + Gancho.</div>
+            ) : (
+              counter.corner.hooks.map((it, idx) => (
+                <div
+                  key={it.id}
+                  className="counter-hook-card is-lateral-hook"
+                  style={{ borderTop: `3px solid ${it.color}` }}
+                >
+                  <button
+                    type="button"
+                    className="counter-hook-btn"
+                    onClick={() =>
+                      openListEditor(
+                        'corner_hook',
+                        `${counter.corner.title} · Gancho G${idx + 1}`,
+                        undefined,
+                        it
+                      )
+                    }
+                  >
+                    <span className="counter-hook-icon" aria-hidden="true">🪝</span>
+                    <span className="counter-hook-name">{it.name}</span>
+                    {it.qty && <span className="counter-hook-qty">{it.qty}</span>}
+                    <span
+                      className="counter-code-pill"
+                      style={{
+                        backgroundColor: it.color,
+                        color: getSectorContrastText(it.color),
+                      }}
+                    >
+                      {it.code}
+                    </span>
+                  </button>
+                  <div className="counter-mini-actions no-print">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'corner_hook', it.id, -1),
+                          'Mover gancho à esquerda'
+                        )
+                      }
+                      aria-label="Mover à esquerda"
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx >= counter.corner.hooks.length - 1}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'corner_hook', it.id, 1),
+                          'Mover gancho à direita'
+                        )
+                      }
+                      aria-label="Mover à direita"
+                    >
+                      →
+                    </button>
+                    <button
+                      type="button"
+                      className="is-danger"
+                      onClick={() =>
+                        onChangeCounter(
+                          removeCounterListItem(counter, 'corner_hook', it.id),
+                          `Remover ${it.name}`
+                        )
+                      }
+                      aria-label="Remover gancho"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Preserved Base Beef Cuts */}
+        <div className="counter-corner-section is-base" data-testid="corner-base-section">
+          <div className="counter-corner-subhdr">
+            <span>🥩 Base — Cortes Bovinos ({baseItems.length})</span>
+            <button
+              type="button"
+              className="counter-mini-add no-print"
+              data-testid="add-corner-base-btn"
+              disabled={baseItems.length >= MAX_COUNTER_LIST_ITEMS}
+              onClick={() =>
+                openListEditor(
+                  'corner_base',
+                  `${counter.corner.title} · Novo Corte na Base`,
+                  undefined,
+                  undefined,
+                  '#991b1b'
+                )
+              }
+            >
+              + Base
+            </button>
+          </div>
+          <div className="counter-corner-list">
+            {baseItems.length === 0 ? (
+              <div className="counter-empty-hint">Sem cortes na base. Clique em + Base.</div>
+            ) : (
+              baseItems.map((it, idx) => (
+                <div
+                  key={it.id}
+                  className="counter-corner-row"
+                  style={{ borderLeftColor: it.color }}
+                >
+                  <button
+                    type="button"
+                    className="counter-corner-row-btn"
+                    onClick={() =>
+                      openListEditor(
+                        'corner_base',
+                        `${counter.corner.title} · Base B${idx + 1}`,
+                        undefined,
+                        it
+                      )
+                    }
+                  >
+                    <strong>B{idx + 1} · {it.name}</strong>
+                    <span
+                      className="counter-code-pill"
+                      style={{
+                        backgroundColor: it.color,
+                        color: getSectorContrastText(it.color),
+                      }}
+                    >
+                      {it.code}
+                    </span>
+                  </button>
+                  <div className="counter-mini-actions no-print">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'corner_base', it.id, -1),
+                          'Mover corte da base'
+                        )
+                      }
+                      aria-label="Mover para cima"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx >= baseItems.length - 1}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'corner_base', it.id, 1),
+                          'Mover corte da base'
+                        )
+                      }
+                      aria-label="Mover para baixo"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      className="is-danger"
+                      onClick={() =>
+                        onChangeCounter(
+                          removeCounterListItem(counter, 'corner_base', it.id),
+                          `Remover ${it.name}`
+                        )
+                      }
+                      aria-label="Remover corte da base"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Lower Narrow 15-20 cm Vertical Acrylics */}
+        <div className="counter-corner-section is-acrylics" data-testid="corner-acrylics-section">
+          <div className="counter-corner-subhdr">
+            <span>🧊 Acrílicos 15–20 cm · Vertical ({acrylicSections.length})</span>
+            {lowerAcrylicEnabled && acrylicSections.length < MAX_COUNTER_ACRYLIC_SECTIONS ? (
+              <button
+                type="button"
+                className="counter-mini-add no-print"
+                data-testid="add-acrylic-section-btn"
+                onClick={() => {
+                  onChangeCounter(
+                    addCounterAcrylicSection(counter, 'Novo Acrílico', '#991b1b'),
+                    'Adicionar módulo de acrílico'
+                  );
+                  onNotify?.('➕ Novo bloco de acrílico (18 cm) adicionado!');
+                }}
+              >
+                + Acrílico
+              </button>
+            ) : !lowerAcrylicEnabled ? (
+              <button
+                type="button"
+                className="counter-mini-add no-print"
+                onClick={() =>
+                  onChangeCounter(
+                    updateCounterLowerAcrylic(counter, { enabled: true }),
+                    'Ativar acrílicos inferiores'
+                  )
+                }
+              >
+                Ativar
+              </button>
+            ) : null}
+          </div>
+
+          {!lowerAcrylicEnabled ? (
+            <div className="counter-empty-hint">
+              Acrílicos inferiores ocultos (clique em Ativar ou ajuste em Estrutura).
+            </div>
+          ) : (
+            <div className="counter-corner-acrylics-grid is-narrow-vertical">
+              {acrylicSections.map((sec, sIdx) => {
+                const wCm = clampAcrylicWidthCm(sec.widthCm);
+                return (
+                  <div
+                    key={sec.id}
+                    className="counter-acrylic-col is-narrow-vertical"
+                    style={
+                      {
+                        borderTopColor: sec.color,
+                        '--acrylic-cm': wCm,
+                      } as React.CSSProperties
+                    }
+                    data-testid={`acrylic-section-card-${sIdx}`}
+                  >
+                    <div className="counter-acrylic-col-hdr">
+                      <input
+                        type="text"
+                        className="counter-acrylic-title-input no-print"
+                        value={sec.title}
+                        onChange={(e) =>
+                          onChangeCounter(
+                            updateCounterAcrylicSection(counter, sec.id, { title: e.target.value }),
+                            'Renomear bloco de acrílico'
+                          )
+                        }
+                        aria-label={`Título do acrílico ${sIdx + 1}`}
+                      />
+                      <span className="counter-print-only">{sec.title}</span>
+                      <span className="counter-acrylic-cm-pill">{wCm} cm</span>
+                    </div>
+
+                    <div className="counter-acrylic-col-bar no-print">
+                      <select
+                        className="counter-acrylic-width-select"
+                        value={wCm}
+                        aria-label={`Largura de ${sec.title}`}
+                        onChange={(e) =>
+                          onChangeCounter(
+                            updateCounterAcrylicSection(counter, sec.id, {
+                              widthCm: clampAcrylicWidthCm(Number(e.target.value)),
+                            }),
+                            'Alterar largura do acrílico'
+                          )
+                        }
+                      >
+                        {COUNTER_ACRYLIC_WIDTH_PRESETS.map((cm) => (
+                          <option key={cm} value={cm}>
+                            {cm} cm
+                          </option>
+                        ))}
+                      </select>
+                      <div className="counter-mini-actions">
+                        <button
+                          type="button"
+                          disabled={sIdx === 0}
+                          title="Mover à esquerda"
+                          onClick={() =>
+                            onChangeCounter(
+                              moveCounterAcrylicSection(counter, sec.id, -1),
+                              'Reordenar acrílico'
+                            )
+                          }
+                        >
+                          ←
+                        </button>
+                        <button
+                          type="button"
+                          disabled={sIdx >= acrylicSections.length - 1}
+                          title="Mover à direita"
+                          onClick={() =>
+                            onChangeCounter(
+                              moveCounterAcrylicSection(counter, sec.id, 1),
+                              'Reordenar acrílico'
+                            )
+                          }
+                        >
+                          →
+                        </button>
+                        <button
+                          type="button"
+                          className="is-danger"
+                          title={`Remover bloco ${sec.title}`}
+                          aria-label={`Remover bloco ${sec.title}`}
+                          onClick={() => {
+                            onChangeCounter(
+                              removeCounterAcrylicSection(counter, sec.id),
+                              `Remover ${sec.title}`
+                            );
+                            onNotify?.(`🗑️ Bloco "${sec.title}" removido.`);
+                          }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="counter-corner-list is-vertical-acrylic">
+                      {sec.items.length === 0 ? (
+                        <div className="counter-empty-hint">Vazio</div>
+                      ) : (
+                        sec.items.map((it, idx) => (
+                          <div
+                            key={it.id}
+                            className="counter-acrylic-vitem"
+                            style={{ borderLeftColor: it.color }}
+                          >
+                            <button
+                              type="button"
+                              className="counter-acrylic-vitem-btn"
+                              onClick={() =>
+                                openListEditor(
+                                  'acrylic_section',
+                                  `${sec.title} · Corte ${idx + 1}`,
+                                  sec.id,
+                                  it,
+                                  sec.color
+                                )
+                              }
+                            >
+                              <strong>{it.name}</strong>
+                              <span
+                                className="counter-code-pill"
+                                style={{
+                                  backgroundColor: it.color,
+                                  color: getSectorContrastText(it.color),
+                                }}
+                              >
+                                {it.code}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="counter-acrylic-vitem-del no-print"
+                              onClick={() =>
+                                onChangeCounter(
+                                  removeCounterListItem(counter, 'acrylic_section', it.id, sec.id),
+                                  `Remover ${it.name}`
+                                )
+                              }
+                              aria-label="Remover corte"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))
+                      )}
+                      <button
+                        type="button"
+                        className="counter-mini-add is-full no-print"
+                        disabled={sec.items.length >= MAX_COUNTER_ACRYLIC_ITEMS}
+                        onClick={() =>
+                          openListEditor(
+                            'acrylic_section',
+                            `${sec.title} · Novo Corte`,
+                            sec.id,
+                            undefined,
+                            sec.color
+                          )
+                        }
+                      >
+                        + Corte
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </aside>
+    );
+  };
+
+  const renderExtraLateralModule = (
+    sm: ButcherCounterLateralModule,
+    smIdx: number,
+    side: ButcherCounterLateralSide
+  ) => {
+    const doorNumber = smIdx + 2;
+    const smSide = normalizeLateralSide(sm.side, side);
+    return (
+      <aside
+        key={sm.id}
+        className={`counter-corner-col is-side-module is-${smSide}`}
+        aria-label={`Porta ${doorNumber} — ${sm.title}`}
+        data-testid={`lateral-module-card-${smIdx}`}
+      >
+        <div
+          className="counter-corner-hdr"
+          style={{
+            background: `linear-gradient(135deg, ${sm.color} 0%, #0e223d 100%)`,
+          }}
+        >
+          <div className="counter-corner-title-row">
+            <span className="counter-door-badge">PORTA {doorNumber}</span>
+            <input
+              type="text"
+              className="counter-corner-title-input no-print"
+              value={sm.title}
+              onChange={(e) =>
+                onChangeCounter(
+                  updateCounterLateralModule(counter, sm.id, { title: e.target.value }),
+                  `Renomear Porta ${doorNumber}`
+                )
+              }
+              aria-label={`Título da Porta ${doorNumber}`}
+            />
+            <strong className="counter-print-only">{sm.title}</strong>
+          </div>
+          <div className="counter-corner-hdr-actions no-print">
+            <select
+              className="counter-door-side-select"
+              value={smSide}
+              aria-label={`Lado da Porta ${doorNumber}`}
+              onChange={(e) => {
+                const nextSide = normalizeLateralSide(e.target.value, 'right');
+                onChangeCounter(
+                  updateCounterLateralModule(counter, sm.id, { side: nextSide }),
+                  `Mover Porta ${doorNumber} para ${nextSide === 'left' ? 'Esquerda' : 'Direita'}`
+                );
+              }}
+            >
+              <option value="left">◧ Esq.</option>
+              <option value="right">◨ Dir.</option>
+            </select>
+            <select
+              className="counter-door-side-select"
+              value={sm.color}
+              aria-label={`Setor da Porta ${doorNumber}`}
+              onChange={(e) =>
+                onChangeCounter(
+                  updateCounterLateralModule(counter, sm.id, { color: e.target.value }),
+                  'Alterar setor da porta lateral'
+                )
+              }
+            >
+              {COUNTER_SECTOR_COLORS.map((sc) => (
+                <option key={sc.color} value={sc.color}>
+                  {sc.shortLabel}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="counter-mini-toggle"
+              disabled={smIdx === 0}
+              title="Mover ordem para trás"
+              onClick={() =>
+                onChangeCounter(
+                  moveCounterLateralModule(counter, sm.id, -1),
+                  'Reordenar porta lateral'
+                )
+              }
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              className="counter-mini-toggle"
+              disabled={smIdx >= sideModules.length - 1}
+              title="Mover ordem para frente"
+              onClick={() =>
+                onChangeCounter(
+                  moveCounterLateralModule(counter, sm.id, 1),
+                  'Reordenar porta lateral'
+                )
+              }
+            >
+              →
+            </button>
+            <button
+              type="button"
+              className="counter-mini-toggle is-danger"
+              title={`Remover ${sm.title}`}
+              aria-label={`Remover ${sm.title}`}
+              onClick={() => {
+                onChangeCounter(
+                  removeCounterLateralModule(counter, sm.id),
+                  `Remover ${sm.title}`
+                );
+                onNotify?.(`🗑️ ${sm.title} removida.`);
+              }}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+
+        {/* Narrow 12 cm Hooks */}
+        <div className="counter-corner-section">
+          <div className="counter-corner-subhdr">
+            <span>🪝 Ganchos ({COUNTER_HOOK_WIDTH_CM} cm/peça · {sm.hooks.length})</span>
+            <button
+              type="button"
+              className="counter-mini-add no-print"
+              disabled={sm.hooks.length >= MAX_COUNTER_LIST_ITEMS}
+              onClick={() =>
+                openListEditor(
+                  'lateral_hook',
+                  `${sm.title} · Novo Gancho`,
+                  sm.id,
+                  undefined,
+                  sm.color
+                )
+              }
+            >
+              + Gancho
+            </button>
+          </div>
+          <div className="counter-corner-hooks-rail">
+            {sm.hooks.length === 0 ? (
+              <div className="counter-empty-hint">Sem ganchos. Clique em + Gancho.</div>
+            ) : (
+              sm.hooks.map((it, idx) => (
+                <div
+                  key={it.id}
+                  className="counter-hook-card is-lateral-hook"
+                  style={{ borderTop: `3px solid ${it.color}` }}
+                >
+                  <button
+                    type="button"
+                    className="counter-hook-btn"
+                    onClick={() =>
+                      openListEditor(
+                        'lateral_hook',
+                        `${sm.title} · Gancho G${idx + 1}`,
+                        sm.id,
+                        it,
+                        sm.color
+                      )
+                    }
+                  >
+                    <span className="counter-hook-icon" aria-hidden="true">🪝</span>
+                    <span className="counter-hook-name">{it.name}</span>
+                    {it.qty && <span className="counter-hook-qty">{it.qty}</span>}
+                    <span
+                      className="counter-code-pill"
+                      style={{
+                        backgroundColor: it.color,
+                        color: getSectorContrastText(it.color),
+                      }}
+                    >
+                      {it.code}
+                    </span>
+                  </button>
+                  <div className="counter-mini-actions no-print">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'lateral_hook', it.id, -1, sm.id),
+                          'Reordenar gancho'
+                        )
+                      }
+                      aria-label="Mover à esquerda"
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx >= sm.hooks.length - 1}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'lateral_hook', it.id, 1, sm.id),
+                          'Reordenar gancho'
+                        )
+                      }
+                      aria-label="Mover à direita"
+                    >
+                      →
+                    </button>
+                    <button
+                      type="button"
+                      className="is-danger"
+                      onClick={() =>
+                        onChangeCounter(
+                          removeCounterListItem(counter, 'lateral_hook', it.id, sm.id),
+                          `Remover ${it.name}`
+                        )
+                      }
+                      aria-label="Remover gancho"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Preserved Base Cuts */}
+        <div className="counter-corner-section is-base">
+          <div className="counter-corner-subhdr">
+            <span>🥩 Base — Cortes ({sm.baseItems.length})</span>
+            <button
+              type="button"
+              className="counter-mini-add no-print"
+              disabled={sm.baseItems.length >= MAX_COUNTER_LIST_ITEMS}
+              onClick={() =>
+                openListEditor(
+                  'lateral_base',
+                  `${sm.title} · Novo Item na Base`,
+                  sm.id,
+                  undefined,
+                  sm.color
+                )
+              }
+            >
+              + Base
+            </button>
+          </div>
+          <div className="counter-corner-list">
+            {sm.baseItems.length === 0 ? (
+              <div className="counter-empty-hint">Sem itens na base.</div>
+            ) : (
+              sm.baseItems.map((it, idx) => (
+                <div
+                  key={it.id}
+                  className="counter-corner-row"
+                  style={{ borderLeftColor: it.color }}
+                >
+                  <button
+                    type="button"
+                    className="counter-corner-row-btn"
+                    onClick={() =>
+                      openListEditor(
+                        'lateral_base',
+                        `${sm.title} · Base B${idx + 1}`,
+                        sm.id,
+                        it,
+                        sm.color
+                      )
+                    }
+                  >
+                    <strong>B{idx + 1} · {it.name}</strong>
+                    <span
+                      className="counter-code-pill"
+                      style={{
+                        backgroundColor: it.color,
+                        color: getSectorContrastText(it.color),
+                      }}
+                    >
+                      {it.code}
+                    </span>
+                  </button>
+                  <div className="counter-mini-actions no-print">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'lateral_base', it.id, -1, sm.id),
+                          'Reordenar item da base'
+                        )
+                      }
+                      aria-label="Mover para cima"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx >= sm.baseItems.length - 1}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'lateral_base', it.id, 1, sm.id),
+                          'Reordenar item da base'
+                        )
+                      }
+                      aria-label="Mover para baixo"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      className="is-danger"
+                      onClick={() =>
+                        onChangeCounter(
+                          removeCounterListItem(counter, 'lateral_base', it.id, sm.id),
+                          `Remover ${it.name}`
+                        )
+                      }
+                      aria-label="Remover item da base"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Narrow 15-20 cm Vertical Acrylics */}
+        <div className="counter-corner-section is-acrylics">
+          <div className="counter-corner-subhdr">
+            <span>🧊 Acrílicos 15–20 cm ({sm.acrylicSections.length})</span>
+            {sm.acrylicSections.length < MAX_COUNTER_ACRYLIC_SECTIONS && (
+              <button
+                type="button"
+                className="counter-mini-add no-print"
+                onClick={() =>
+                  onChangeCounter(
+                    addCounterLateralAcrylicSection(counter, sm.id, 'Novo Acrílico', sm.color),
+                    'Adicionar acrílico na porta lateral'
+                  )
+                }
+              >
+                + Acrílico
+              </button>
+            )}
+          </div>
+          <div className="counter-corner-acrylics-grid is-narrow-vertical">
+            {sm.acrylicSections.map((sec, sIdx) => {
+              const wCm = clampAcrylicWidthCm(sec.widthCm);
+              return (
+                <div
+                  key={sec.id}
+                  className="counter-acrylic-col is-narrow-vertical"
+                  style={
+                    {
+                      borderTopColor: sec.color,
+                      '--acrylic-cm': wCm,
+                    } as React.CSSProperties
+                  }
+                >
+                  <div className="counter-acrylic-col-hdr">
+                    <input
+                      type="text"
+                      className="counter-acrylic-title-input no-print"
+                      value={sec.title}
+                      onChange={(e) =>
+                        onChangeCounter(
+                          updateCounterLateralAcrylicSection(counter, sm.id, sec.id, {
+                            title: e.target.value,
+                          }),
+                          'Renomear acrílico lateral'
+                        )
+                      }
+                      aria-label={`Título do acrílico ${sIdx + 1} de ${sm.title}`}
+                    />
+                    <span className="counter-print-only">{sec.title}</span>
+                    <span className="counter-acrylic-cm-pill">{wCm} cm</span>
+                  </div>
+
+                  <div className="counter-acrylic-col-bar no-print">
+                    <select
+                      className="counter-acrylic-width-select"
+                      value={wCm}
+                      aria-label={`Largura de ${sec.title}`}
+                      onChange={(e) =>
+                        onChangeCounter(
+                          updateCounterLateralAcrylicSection(counter, sm.id, sec.id, {
+                            widthCm: clampAcrylicWidthCm(Number(e.target.value)),
+                          }),
+                          'Alterar largura do acrílico lateral'
+                        )
+                      }
+                    >
+                      {COUNTER_ACRYLIC_WIDTH_PRESETS.map((cm) => (
+                        <option key={cm} value={cm}>
+                          {cm} cm
+                        </option>
+                      ))}
+                    </select>
+                    <div className="counter-mini-actions">
+                      <button
+                        type="button"
+                        disabled={sIdx === 0}
+                        onClick={() =>
+                          onChangeCounter(
+                            moveCounterLateralAcrylicSection(counter, sm.id, sec.id, -1),
+                            'Reordenar acrílico lateral'
+                          )
+                        }
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        disabled={sIdx >= sm.acrylicSections.length - 1}
+                        onClick={() =>
+                          onChangeCounter(
+                            moveCounterLateralAcrylicSection(counter, sm.id, sec.id, 1),
+                            'Reordenar acrílico lateral'
+                          )
+                        }
+                      >
+                        →
+                      </button>
+                      <button
+                        type="button"
+                        className="is-danger"
+                        title={`Remover ${sec.title}`}
+                        onClick={() =>
+                          onChangeCounter(
+                            removeCounterLateralAcrylicSection(counter, sm.id, sec.id),
+                            `Remover ${sec.title}`
+                          )
+                        }
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="counter-corner-list is-vertical-acrylic">
+                    {sec.items.length === 0 ? (
+                      <div className="counter-empty-hint">Vazio</div>
+                    ) : (
+                      sec.items.map((it, idx) => (
+                        <div
+                          key={it.id}
+                          className="counter-acrylic-vitem"
+                          style={{ borderLeftColor: it.color }}
+                        >
+                          <button
+                            type="button"
+                            className="counter-acrylic-vitem-btn"
+                            onClick={() =>
+                              openListEditor(
+                                'lateral_acrylic',
+                                `${sm.title} · ${sec.title} · Corte ${idx + 1}`,
+                                `${sm.id}::${sec.id}`,
+                                it,
+                                sec.color
+                              )
+                            }
+                          >
+                            <strong>{it.name}</strong>
+                            <span
+                              className="counter-code-pill"
+                              style={{
+                                backgroundColor: it.color,
+                                color: getSectorContrastText(it.color),
+                              }}
+                            >
+                              {it.code}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="counter-acrylic-vitem-del no-print"
+                            onClick={() =>
+                              onChangeCounter(
+                                removeCounterListItem(
+                                  counter,
+                                  'lateral_acrylic',
+                                  it.id,
+                                  `${sm.id}::${sec.id}`
+                                ),
+                                `Remover ${it.name}`
+                              )
+                            }
+                            aria-label="Remover corte"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))
+                    )}
+                    <button
+                      type="button"
+                      className="counter-mini-add is-full no-print"
+                      disabled={sec.items.length >= MAX_COUNTER_ACRYLIC_ITEMS}
+                      onClick={() =>
+                        openListEditor(
+                          'lateral_acrylic',
+                          `${sm.title} · ${sec.title} · Novo Corte`,
+                          `${sm.id}::${sec.id}`,
+                          undefined,
+                          sec.color
+                        )
+                      }
+                    >
+                      + Corte
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </aside>
+    );
+  };
+
+  const renderPrimaryCornerModule = (side: ButcherCounterLateralSide) => {
+    const sideLabel = side === 'left' ? 'Esquerda' : 'Direita';
+    const baseItems = counter.corner.baseItems || [];
+    return (
+      <aside
+        key="primary-door-1"
+        className={`counter-corner-col is-${side}`}
+        aria-label={`Porta 1 (${sideLabel})`}
+        data-testid="corner-primary-col"
+      >
+        <div className="counter-corner-hdr">
+          <div className="counter-corner-title-row">
+            <span className="counter-door-badge is-primary">PORTA 1</span>
+            <input
+              type="text"
+              className="counter-corner-title-input no-print"
+              value={counter.corner.title}
+              onChange={(e) =>
+                onChangeCounter(
+                  updateCounterCorner(counter, { title: e.target.value }),
+                  'Renomear Porta 1'
+                )
+              }
+              aria-label="Título da Porta 1"
+            />
+            <strong className="counter-print-only">{counter.corner.title}</strong>
+          </div>
+          <div className="counter-corner-hdr-actions no-print">
+            <select
+              className="counter-door-side-select"
+              value={primaryCornerSide}
+              aria-label="Lado da Porta 1"
+              onChange={(e) => {
+                const nextSide = normalizeLateralSide(e.target.value, 'right');
+                onChangeCounter(
+                  updateCounterCorner(counter, { side: nextSide }),
+                  `Mover Porta 1 para ${nextSide === 'left' ? 'Esquerda' : 'Direita'}`
+                );
+              }}
+            >
+              <option value="left">◧ Esq.</option>
+              <option value="right">◨ Dir.</option>
+            </select>
+            <button
+              type="button"
+              className="counter-mini-toggle"
+              title="Mostrar/ocultar painel de senha"
+              onClick={() =>
+                onChangeCounter(
+                  updateCounterCorner(counter, { hasTicketPanel: !counter.corner.hasTicketPanel }),
+                  'Alternar painel de senha'
+                )
+              }
+            >
+              Senha {counter.corner.hasTicketPanel ? '✓' : '—'}
+            </button>
+            {sideModules.length < MAX_COUNTER_LATERAL_MODULES && (
+              <>
+                <button
+                  type="button"
+                  className="counter-mini-toggle is-add-lat"
+                  data-testid="add-lateral-left-btn"
+                  title="Adicionar nova porta lateral à esquerda"
+                  onClick={() => {
+                    onChangeCounter(
+                      addCounterLateralModule(counter, 'suinos', 'left'),
+                      'Adicionar porta lateral esquerda'
+                    );
+                    onNotify?.('➕ Nova porta lateral adicionada à Esquerda!');
+                  }}
+                >
+                  + Porta Esq.
+                </button>
+                <button
+                  type="button"
+                  className="counter-mini-toggle is-add-lat"
+                  data-testid="add-lateral-module-btn"
+                  title="Adicionar nova porta lateral à direita"
+                  onClick={() => {
+                    onChangeCounter(
+                      addCounterLateralModule(counter, 'suinos', 'right'),
+                      'Adicionar porta lateral direita'
+                    );
+                    onNotify?.('➕ Nova porta lateral adicionada à Direita!');
+                  }}
+                >
+                  + Porta Dir.
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="counter-mini-toggle is-danger"
+              title="Desativar portas laterais"
+              onClick={() =>
+                onChangeCounter(
+                  updateCounterCorner(counter, { enabled: false }),
+                  'Desativar módulo lateral'
+                )
+              }
+            >
+              ×
+            </button>
+          </div>
+        </div>
+
+        {counter.corner.hasTicketPanel && (
+          <div className="counter-senha-box">
+            <span>SENHA</span>
+            <strong>218</strong>
+          </div>
+        )}
+
+        {/* Narrow 12 cm Hanging Hooks */}
+        <div className="counter-corner-section">
+          <div className="counter-corner-subhdr">
+            <span>🪝 Ganchos ({COUNTER_HOOK_WIDTH_CM} cm/peça · {counter.corner.hooks.length})</span>
+            <button
+              type="button"
+              className="counter-mini-add no-print"
+              disabled={counter.corner.hooks.length >= MAX_COUNTER_LIST_ITEMS}
+              onClick={() =>
+                openListEditor('corner_hook', `${counter.corner.title} · Novo Gancho`)
+              }
+            >
+              + Gancho
+            </button>
+          </div>
+          <div className="counter-corner-hooks-rail">
+            {counter.corner.hooks.length === 0 ? (
+              <div className="counter-empty-hint">Sem ganchos. Clique em + Gancho.</div>
+            ) : (
+              counter.corner.hooks.map((it, idx) => (
+                <div
+                  key={it.id}
+                  className="counter-hook-card is-lateral-hook"
+                  style={{ borderTop: `3px solid ${it.color}` }}
+                >
+                  <button
+                    type="button"
+                    className="counter-hook-btn"
+                    onClick={() =>
+                      openListEditor(
+                        'corner_hook',
+                        `${counter.corner.title} · Gancho G${idx + 1}`,
+                        undefined,
+                        it
+                      )
+                    }
+                  >
+                    <span className="counter-hook-icon" aria-hidden="true">🪝</span>
+                    <span className="counter-hook-name">{it.name}</span>
+                    {it.qty && <span className="counter-hook-qty">{it.qty}</span>}
+                    <span
+                      className="counter-code-pill"
+                      style={{
+                        backgroundColor: it.color,
+                        color: getSectorContrastText(it.color),
+                      }}
+                    >
+                      {it.code}
+                    </span>
+                  </button>
+                  <div className="counter-mini-actions no-print">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'corner_hook', it.id, -1),
+                          'Mover gancho à esquerda'
+                        )
+                      }
+                      aria-label="Mover à esquerda"
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx >= counter.corner.hooks.length - 1}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'corner_hook', it.id, 1),
+                          'Mover gancho à direita'
+                        )
+                      }
+                      aria-label="Mover à direita"
+                    >
+                      →
+                    </button>
+                    <button
+                      type="button"
+                      className="is-danger"
+                      onClick={() =>
+                        onChangeCounter(
+                          removeCounterListItem(counter, 'corner_hook', it.id),
+                          `Remover ${it.name}`
+                        )
+                      }
+                      aria-label="Remover gancho"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Preserved Base Beef Cuts */}
+        <div className="counter-corner-section is-base" data-testid="corner-base-section">
+          <div className="counter-corner-subhdr">
+            <span>🥩 Base — Cortes Bovinos ({baseItems.length})</span>
+            <button
+              type="button"
+              className="counter-mini-add no-print"
+              data-testid="add-corner-base-btn"
+              disabled={baseItems.length >= MAX_COUNTER_LIST_ITEMS}
+              onClick={() =>
+                openListEditor(
+                  'corner_base',
+                  `${counter.corner.title} · Novo Corte na Base`,
+                  undefined,
+                  undefined,
+                  '#991b1b'
+                )
+              }
+            >
+              + Base
+            </button>
+          </div>
+          <div className="counter-corner-list">
+            {baseItems.length === 0 ? (
+              <div className="counter-empty-hint">Sem cortes na base. Clique em + Base.</div>
+            ) : (
+              baseItems.map((it, idx) => (
+                <div
+                  key={it.id}
+                  className="counter-corner-row"
+                  style={{ borderLeftColor: it.color }}
+                >
+                  <button
+                    type="button"
+                    className="counter-corner-row-btn"
+                    onClick={() =>
+                      openListEditor(
+                        'corner_base',
+                        `${counter.corner.title} · Base B${idx + 1}`,
+                        undefined,
+                        it
+                      )
+                    }
+                  >
+                    <strong>B{idx + 1} · {it.name}</strong>
+                    <span
+                      className="counter-code-pill"
+                      style={{
+                        backgroundColor: it.color,
+                        color: getSectorContrastText(it.color),
+                      }}
+                    >
+                      {it.code}
+                    </span>
+                  </button>
+                  <div className="counter-mini-actions no-print">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'corner_base', it.id, -1),
+                          'Mover corte da base'
+                        )
+                      }
+                      aria-label="Mover para cima"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx >= baseItems.length - 1}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'corner_base', it.id, 1),
+                          'Mover corte da base'
+                        )
+                      }
+                      aria-label="Mover para baixo"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      className="is-danger"
+                      onClick={() =>
+                        onChangeCounter(
+                          removeCounterListItem(counter, 'corner_base', it.id),
+                          `Remover ${it.name}`
+                        )
+                      }
+                      aria-label="Remover corte da base"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Lower Narrow 15-20 cm Vertical Acrylics */}
+        <div className="counter-corner-section is-acrylics" data-testid="corner-acrylics-section">
+          <div className="counter-corner-subhdr">
+            <span>🧊 Acrílicos 15–20 cm · Vertical ({acrylicSections.length})</span>
+            {lowerAcrylicEnabled && acrylicSections.length < MAX_COUNTER_ACRYLIC_SECTIONS ? (
+              <button
+                type="button"
+                className="counter-mini-add no-print"
+                data-testid="add-acrylic-section-btn"
+                onClick={() => {
+                  onChangeCounter(
+                    addCounterAcrylicSection(counter, 'Novo Acrílico', '#991b1b'),
+                    'Adicionar módulo de acrílico'
+                  );
+                  onNotify?.('➕ Novo bloco de acrílico (18 cm) adicionado!');
+                }}
+              >
+                + Acrílico
+              </button>
+            ) : !lowerAcrylicEnabled ? (
+              <button
+                type="button"
+                className="counter-mini-add no-print"
+                onClick={() =>
+                  onChangeCounter(
+                    updateCounterLowerAcrylic(counter, { enabled: true }),
+                    'Ativar acrílicos inferiores'
+                  )
+                }
+              >
+                Ativar
+              </button>
+            ) : null}
+          </div>
+
+          {!lowerAcrylicEnabled ? (
+            <div className="counter-empty-hint">
+              Acrílicos inferiores ocultos (clique em Ativar ou ajuste em Estrutura).
+            </div>
+          ) : (
+            <div className="counter-corner-acrylics-grid is-narrow-vertical">
+              {acrylicSections.map((sec, sIdx) => {
+                const wCm = clampAcrylicWidthCm(sec.widthCm);
+                return (
+                  <div
+                    key={sec.id}
+                    className="counter-acrylic-col is-narrow-vertical"
+                    style={
+                      {
+                        borderTopColor: sec.color,
+                        '--acrylic-cm': wCm,
+                      } as React.CSSProperties
+                    }
+                    data-testid={`acrylic-section-card-${sIdx}`}
+                  >
+                    <div className="counter-acrylic-col-hdr">
+                      <input
+                        type="text"
+                        className="counter-acrylic-title-input no-print"
+                        value={sec.title}
+                        onChange={(e) =>
+                          onChangeCounter(
+                            updateCounterAcrylicSection(counter, sec.id, { title: e.target.value }),
+                            'Renomear bloco de acrílico'
+                          )
+                        }
+                        aria-label={`Título do acrílico ${sIdx + 1}`}
+                      />
+                      <span className="counter-print-only">{sec.title}</span>
+                      <span className="counter-acrylic-cm-pill">{wCm} cm</span>
+                    </div>
+
+                    <div className="counter-acrylic-col-bar no-print">
+                      <select
+                        className="counter-acrylic-width-select"
+                        value={wCm}
+                        aria-label={`Largura de ${sec.title}`}
+                        onChange={(e) =>
+                          onChangeCounter(
+                            updateCounterAcrylicSection(counter, sec.id, {
+                              widthCm: clampAcrylicWidthCm(Number(e.target.value)),
+                            }),
+                            'Alterar largura do acrílico'
+                          )
+                        }
+                      >
+                        {COUNTER_ACRYLIC_WIDTH_PRESETS.map((cm) => (
+                          <option key={cm} value={cm}>
+                            {cm} cm
+                          </option>
+                        ))}
+                      </select>
+                      <div className="counter-mini-actions">
+                        <button
+                          type="button"
+                          disabled={sIdx === 0}
+                          title="Mover à esquerda"
+                          onClick={() =>
+                            onChangeCounter(
+                              moveCounterAcrylicSection(counter, sec.id, -1),
+                              'Reordenar acrílico'
+                            )
+                          }
+                        >
+                          ←
+                        </button>
+                        <button
+                          type="button"
+                          disabled={sIdx >= acrylicSections.length - 1}
+                          title="Mover à direita"
+                          onClick={() =>
+                            onChangeCounter(
+                              moveCounterAcrylicSection(counter, sec.id, 1),
+                              'Reordenar acrílico'
+                            )
+                          }
+                        >
+                          →
+                        </button>
+                        <button
+                          type="button"
+                          className="is-danger"
+                          title={`Remover bloco ${sec.title}`}
+                          aria-label={`Remover bloco ${sec.title}`}
+                          onClick={() => {
+                            onChangeCounter(
+                              removeCounterAcrylicSection(counter, sec.id),
+                              `Remover ${sec.title}`
+                            );
+                            onNotify?.(`🗑️ Bloco "${sec.title}" removido.`);
+                          }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="counter-corner-list is-vertical-acrylic">
+                      {sec.items.length === 0 ? (
+                        <div className="counter-empty-hint">Vazio</div>
+                      ) : (
+                        sec.items.map((it, idx) => (
+                          <div
+                            key={it.id}
+                            className="counter-acrylic-vitem"
+                            style={{ borderLeftColor: it.color }}
+                          >
+                            <button
+                              type="button"
+                              className="counter-acrylic-vitem-btn"
+                              onClick={() =>
+                                openListEditor(
+                                  'acrylic_section',
+                                  `${sec.title} · Corte ${idx + 1}`,
+                                  sec.id,
+                                  it,
+                                  sec.color
+                                )
+                              }
+                            >
+                              <strong>{it.name}</strong>
+                              <span
+                                className="counter-code-pill"
+                                style={{
+                                  backgroundColor: it.color,
+                                  color: getSectorContrastText(it.color),
+                                }}
+                              >
+                                {it.code}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="counter-acrylic-vitem-del no-print"
+                              onClick={() =>
+                                onChangeCounter(
+                                  removeCounterListItem(counter, 'acrylic_section', it.id, sec.id),
+                                  `Remover ${it.name}`
+                                )
+                              }
+                              aria-label="Remover corte"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))
+                      )}
+                      <button
+                        type="button"
+                        className="counter-mini-add is-full no-print"
+                        disabled={sec.items.length >= MAX_COUNTER_ACRYLIC_ITEMS}
+                        onClick={() =>
+                          openListEditor(
+                            'acrylic_section',
+                            `${sec.title} · Novo Corte`,
+                            sec.id,
+                            undefined,
+                            sec.color
+                          )
+                        }
+                      >
+                        + Corte
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </aside>
+    );
+  };
+
+  const renderExtraLateralModule = (
+    sm: ButcherCounterLateralModule,
+    smIdx: number,
+    side: ButcherCounterLateralSide
+  ) => {
+    const doorNumber = smIdx + 2;
+    const smSide = normalizeLateralSide(sm.side, side);
+    return (
+      <aside
+        key={sm.id}
+        className={`counter-corner-col is-side-module is-${smSide}`}
+        aria-label={`Porta ${doorNumber} — ${sm.title}`}
+        data-testid={`lateral-module-card-${smIdx}`}
+      >
+        <div
+          className="counter-corner-hdr"
+          style={{
+            background: `linear-gradient(135deg, ${sm.color} 0%, #0e223d 100%)`,
+          }}
+        >
+          <div className="counter-corner-title-row">
+            <span className="counter-door-badge">PORTA {doorNumber}</span>
+            <input
+              type="text"
+              className="counter-corner-title-input no-print"
+              value={sm.title}
+              onChange={(e) =>
+                onChangeCounter(
+                  updateCounterLateralModule(counter, sm.id, { title: e.target.value }),
+                  `Renomear Porta ${doorNumber}`
+                )
+              }
+              aria-label={`Título da Porta ${doorNumber}`}
+            />
+            <strong className="counter-print-only">{sm.title}</strong>
+          </div>
+          <div className="counter-corner-hdr-actions no-print">
+            <select
+              className="counter-door-side-select"
+              value={smSide}
+              aria-label={`Lado da Porta ${doorNumber}`}
+              onChange={(e) => {
+                const nextSide = normalizeLateralSide(e.target.value, 'right');
+                onChangeCounter(
+                  updateCounterLateralModule(counter, sm.id, { side: nextSide }),
+                  `Mover Porta ${doorNumber} para ${nextSide === 'left' ? 'Esquerda' : 'Direita'}`
+                );
+              }}
+            >
+              <option value="left">◧ Esq.</option>
+              <option value="right">◨ Dir.</option>
+            </select>
+            <select
+              className="counter-door-side-select"
+              value={sm.color}
+              aria-label={`Setor da Porta ${doorNumber}`}
+              onChange={(e) =>
+                onChangeCounter(
+                  updateCounterLateralModule(counter, sm.id, { color: e.target.value }),
+                  'Alterar setor da porta lateral'
+                )
+              }
+            >
+              {COUNTER_SECTOR_COLORS.map((sc) => (
+                <option key={sc.color} value={sc.color}>
+                  {sc.shortLabel}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="counter-mini-toggle"
+              disabled={smIdx === 0}
+              title="Mover ordem para trás"
+              onClick={() =>
+                onChangeCounter(
+                  moveCounterLateralModule(counter, sm.id, -1),
+                  'Reordenar porta lateral'
+                )
+              }
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              className="counter-mini-toggle"
+              disabled={smIdx >= sideModules.length - 1}
+              title="Mover ordem para frente"
+              onClick={() =>
+                onChangeCounter(
+                  moveCounterLateralModule(counter, sm.id, 1),
+                  'Reordenar porta lateral'
+                )
+              }
+            >
+              →
+            </button>
+            <button
+              type="button"
+              className="counter-mini-toggle is-danger"
+              title={`Remover ${sm.title}`}
+              aria-label={`Remover ${sm.title}`}
+              onClick={() => {
+                onChangeCounter(
+                  removeCounterLateralModule(counter, sm.id),
+                  `Remover ${sm.title}`
+                );
+                onNotify?.(`🗑️ ${sm.title} removida.`);
+              }}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+
+        {/* Narrow 12 cm Hooks */}
+        <div className="counter-corner-section">
+          <div className="counter-corner-subhdr">
+            <span>🪝 Ganchos ({COUNTER_HOOK_WIDTH_CM} cm/peça · {sm.hooks.length})</span>
+            <button
+              type="button"
+              className="counter-mini-add no-print"
+              disabled={sm.hooks.length >= MAX_COUNTER_LIST_ITEMS}
+              onClick={() =>
+                openListEditor(
+                  'lateral_hook',
+                  `${sm.title} · Novo Gancho`,
+                  sm.id,
+                  undefined,
+                  sm.color
+                )
+              }
+            >
+              + Gancho
+            </button>
+          </div>
+          <div className="counter-corner-hooks-rail">
+            {sm.hooks.length === 0 ? (
+              <div className="counter-empty-hint">Sem ganchos. Clique em + Gancho.</div>
+            ) : (
+              sm.hooks.map((it, idx) => (
+                <div
+                  key={it.id}
+                  className="counter-hook-card is-lateral-hook"
+                  style={{ borderTop: `3px solid ${it.color}` }}
+                >
+                  <button
+                    type="button"
+                    className="counter-hook-btn"
+                    onClick={() =>
+                      openListEditor(
+                        'lateral_hook',
+                        `${sm.title} · Gancho G${idx + 1}`,
+                        sm.id,
+                        it,
+                        sm.color
+                      )
+                    }
+                  >
+                    <span className="counter-hook-icon" aria-hidden="true">🪝</span>
+                    <span className="counter-hook-name">{it.name}</span>
+                    {it.qty && <span className="counter-hook-qty">{it.qty}</span>}
+                    <span
+                      className="counter-code-pill"
+                      style={{
+                        backgroundColor: it.color,
+                        color: getSectorContrastText(it.color),
+                      }}
+                    >
+                      {it.code}
+                    </span>
+                  </button>
+                  <div className="counter-mini-actions no-print">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'lateral_hook', it.id, -1, sm.id),
+                          'Reordenar gancho'
+                        )
+                      }
+                      aria-label="Mover à esquerda"
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx >= sm.hooks.length - 1}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'lateral_hook', it.id, 1, sm.id),
+                          'Reordenar gancho'
+                        )
+                      }
+                      aria-label="Mover à direita"
+                    >
+                      →
+                    </button>
+                    <button
+                      type="button"
+                      className="is-danger"
+                      onClick={() =>
+                        onChangeCounter(
+                          removeCounterListItem(counter, 'lateral_hook', it.id, sm.id),
+                          `Remover ${it.name}`
+                        )
+                      }
+                      aria-label="Remover gancho"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Preserved Base Cuts */}
+        <div className="counter-corner-section is-base">
+          <div className="counter-corner-subhdr">
+            <span>🥩 Base — Cortes ({sm.baseItems.length})</span>
+            <button
+              type="button"
+              className="counter-mini-add no-print"
+              disabled={sm.baseItems.length >= MAX_COUNTER_LIST_ITEMS}
+              onClick={() =>
+                openListEditor(
+                  'lateral_base',
+                  `${sm.title} · Novo Item na Base`,
+                  sm.id,
+                  undefined,
+                  sm.color
+                )
+              }
+            >
+              + Base
+            </button>
+          </div>
+          <div className="counter-corner-list">
+            {sm.baseItems.length === 0 ? (
+              <div className="counter-empty-hint">Sem itens na base.</div>
+            ) : (
+              sm.baseItems.map((it, idx) => (
+                <div
+                  key={it.id}
+                  className="counter-corner-row"
+                  style={{ borderLeftColor: it.color }}
+                >
+                  <button
+                    type="button"
+                    className="counter-corner-row-btn"
+                    onClick={() =>
+                      openListEditor(
+                        'lateral_base',
+                        `${sm.title} · Base B${idx + 1}`,
+                        sm.id,
+                        it,
+                        sm.color
+                      )
+                    }
+                  >
+                    <strong>B{idx + 1} · {it.name}</strong>
+                    <span
+                      className="counter-code-pill"
+                      style={{
+                        backgroundColor: it.color,
+                        color: getSectorContrastText(it.color),
+                      }}
+                    >
+                      {it.code}
+                    </span>
+                  </button>
+                  <div className="counter-mini-actions no-print">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'lateral_base', it.id, -1, sm.id),
+                          'Reordenar item da base'
+                        )
+                      }
+                      aria-label="Mover para cima"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx >= sm.baseItems.length - 1}
+                      onClick={() =>
+                        onChangeCounter(
+                          moveCounterListItem(counter, 'lateral_base', it.id, 1, sm.id),
+                          'Reordenar item da base'
+                        )
+                      }
+                      aria-label="Mover para baixo"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      className="is-danger"
+                      onClick={() =>
+                        onChangeCounter(
+                          removeCounterListItem(counter, 'lateral_base', it.id, sm.id),
+                          `Remover ${it.name}`
+                        )
+                      }
+                      aria-label="Remover item da base"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Narrow 15-20 cm Vertical Acrylics */}
+        <div className="counter-corner-section is-acrylics">
+          <div className="counter-corner-subhdr">
+            <span>🧊 Acrílicos 15–20 cm ({sm.acrylicSections.length})</span>
+            {sm.acrylicSections.length < MAX_COUNTER_ACRYLIC_SECTIONS && (
+              <button
+                type="button"
+                className="counter-mini-add no-print"
+                onClick={() =>
+                  onChangeCounter(
+                    addCounterLateralAcrylicSection(counter, sm.id, 'Novo Acrílico', sm.color),
+                    'Adicionar acrílico na porta lateral'
+                  )
+                }
+              >
+                + Acrílico
+              </button>
+            )}
+          </div>
+          <div className="counter-corner-acrylics-grid is-narrow-vertical">
+            {sm.acrylicSections.map((sec, sIdx) => {
+              const wCm = clampAcrylicWidthCm(sec.widthCm);
+              return (
+                <div
+                  key={sec.id}
+                  className="counter-acrylic-col is-narrow-vertical"
+                  style={
+                    {
+                      borderTopColor: sec.color,
+                      '--acrylic-cm': wCm,
+                    } as React.CSSProperties
+                  }
+                >
+                  <div className="counter-acrylic-col-hdr">
+                    <input
+                      type="text"
+                      className="counter-acrylic-title-input no-print"
+                      value={sec.title}
+                      onChange={(e) =>
+                        onChangeCounter(
+                          updateCounterLateralAcrylicSection(counter, sm.id, sec.id, {
+                            title: e.target.value,
+                          }),
+                          'Renomear acrílico lateral'
+                        )
+                      }
+                      aria-label={`Título do acrílico ${sIdx + 1} de ${sm.title}`}
+                    />
+                    <span className="counter-print-only">{sec.title}</span>
+                    <span className="counter-acrylic-cm-pill">{wCm} cm</span>
+                  </div>
+
+                  <div className="counter-acrylic-col-bar no-print">
+                    <select
+                      className="counter-acrylic-width-select"
+                      value={wCm}
+                      aria-label={`Largura de ${sec.title}`}
+                      onChange={(e) =>
+                        onChangeCounter(
+                          updateCounterLateralAcrylicSection(counter, sm.id, sec.id, {
+                            widthCm: clampAcrylicWidthCm(Number(e.target.value)),
+                          }),
+                          'Alterar largura do acrílico lateral'
+                        )
+                      }
+                    >
+                      {COUNTER_ACRYLIC_WIDTH_PRESETS.map((cm) => (
+                        <option key={cm} value={cm}>
+                          {cm} cm
+                        </option>
+                      ))}
+                    </select>
+                    <div className="counter-mini-actions">
+                      <button
+                        type="button"
+                        disabled={sIdx === 0}
+                        onClick={() =>
+                          onChangeCounter(
+                            moveCounterLateralAcrylicSection(counter, sm.id, sec.id, -1),
+                            'Reordenar acrílico lateral'
+                          )
+                        }
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        disabled={sIdx >= sm.acrylicSections.length - 1}
+                        onClick={() =>
+                          onChangeCounter(
+                            moveCounterLateralAcrylicSection(counter, sm.id, sec.id, 1),
+                            'Reordenar acrílico lateral'
+                          )
+                        }
+                      >
+                        →
+                      </button>
+                      <button
+                        type="button"
+                        className="is-danger"
+                        title={`Remover ${sec.title}`}
+                        onClick={() =>
+                          onChangeCounter(
+                            removeCounterLateralAcrylicSection(counter, sm.id, sec.id),
+                            `Remover ${sec.title}`
+                          )
+                        }
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="counter-corner-list is-vertical-acrylic">
+                    {sec.items.length === 0 ? (
+                      <div className="counter-empty-hint">Vazio</div>
+                    ) : (
+                      sec.items.map((it, idx) => (
+                        <div
+                          key={it.id}
+                          className="counter-acrylic-vitem"
+                          style={{ borderLeftColor: it.color }}
+                        >
+                          <button
+                            type="button"
+                            className="counter-acrylic-vitem-btn"
+                            onClick={() =>
+                              openListEditor(
+                                'lateral_acrylic',
+                                `${sm.title} · ${sec.title} · Corte ${idx + 1}`,
+                                `${sm.id}::${sec.id}`,
+                                it,
+                                sec.color
+                              )
+                            }
+                          >
+                            <strong>{it.name}</strong>
+                            <span
+                              className="counter-code-pill"
+                              style={{
+                                backgroundColor: it.color,
+                                color: getSectorContrastText(it.color),
+                              }}
+                            >
+                              {it.code}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="counter-acrylic-vitem-del no-print"
+                            onClick={() =>
+                              onChangeCounter(
+                                removeCounterListItem(
+                                  counter,
+                                  'lateral_acrylic',
+                                  it.id,
+                                  `${sm.id}::${sec.id}`
+                                ),
+                                `Remover ${it.name}`
+                              )
+                            }
+                            aria-label="Remover corte"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))
+                    )}
+                    <button
+                      type="button"
+                      className="counter-mini-add is-full no-print"
+                      disabled={sec.items.length >= MAX_COUNTER_ACRYLIC_ITEMS}
+                      onClick={() =>
+                        openListEditor(
+                          'lateral_acrylic',
+                          `${sm.title} · ${sec.title} · Novo Corte`,
+                          `${sm.id}::${sec.id}`,
+                          undefined,
+                          sec.color
+                        )
+                      }
+                    >
+                      + Corte
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </aside>
+    );
+  };
+
   return (
     <div className="counter-container" data-testid="butcher-counter-view">
       {viewMode === 'labels' ? (
@@ -970,6 +3067,51 @@ export const ButcherCounterView: React.FC<ButcherCounterViewProps> = ({
               >
                 25 Band. (5×5)
               </button>
+              <div className="counter-side-preset-group" role="group" aria-label="Posição das portas laterais">
+                <span className="counter-side-preset-lbl">Portas:</span>
+                <button
+                  type="button"
+                  className={`counter-side-quick-pill ${lateralSideMode === 'left' ? 'is-active' : ''}`}
+                  data-testid="edit-side-preset-left"
+                  onClick={() => {
+                    onChangeCounter(
+                      applyCounterLateralSidePreset(counter, 'left'),
+                      'Posicionar portas laterais à Esquerda'
+                    );
+                    onNotify?.('◧ Portas laterais posicionadas à Esquerda!');
+                  }}
+                >
+                  ◧ Esq.
+                </button>
+                <button
+                  type="button"
+                  className={`counter-side-quick-pill ${lateralSideMode === 'right' ? 'is-active' : ''}`}
+                  data-testid="edit-side-preset-right"
+                  onClick={() => {
+                    onChangeCounter(
+                      applyCounterLateralSidePreset(counter, 'right'),
+                      'Posicionar portas laterais à Direita'
+                    );
+                    onNotify?.('◨ Portas laterais posicionadas à Direita!');
+                  }}
+                >
+                  ◨ Dir.
+                </button>
+                <button
+                  type="button"
+                  className={`counter-side-quick-pill ${lateralSideMode === 'both' ? 'is-active' : ''}`}
+                  data-testid="edit-side-preset-both"
+                  onClick={() => {
+                    onChangeCounter(
+                      applyCounterLateralSidePreset(counter, 'both'),
+                      'Ativar portas laterais nos 2 Lados'
+                    );
+                    onNotify?.('◫ Portas laterais ativadas nos 2 Lados (Porta 1 + Porta 2)!');
+                  }}
+                >
+                  ◫ 2 Lados
+                </button>
+              </div>
             </div>
             <div className="counter-toolbar-actions">
               <button
@@ -1110,12 +3252,24 @@ export const ButcherCounterView: React.FC<ButcherCounterViewProps> = ({
             ↔ Deslize lateralmente para editar gancheira, vitrine, acrílicos lado a lado e canto 45°
           </div>
           <div className="counter-blueprint-layout">
+            {counter.corner.enabled && lateralDoors.left.length > 0 && (
+              <div className="counter-lateral-modules-row is-left" data-testid="edit-lateral-left-row">
+                {lateralDoors.left.map((door) => {
+                  if (door.kind === 'primary') return renderPrimaryCornerModule('left');
+                  const smIdx = sideModules.findIndex((m) => m.id === door.id);
+                  const sm = smIdx >= 0 ? sideModules[smIdx] : undefined;
+                  return sm ? renderExtraLateralModule(sm, smIdx, 'left') : null;
+                })}
+              </div>
+            )}
             <div className="counter-front-column">
               {/* ---------- 1. OVERHEAD AERIAL HOOK DISPLAY ---------- */}
               {counter.hasAerial && (
                 <section className="counter-band counter-aerial-band" aria-label="Gancheira e expositor aéreo superior">
                   <div className="counter-band-hdr">
-                    <span>1. BOUTIQUE DE CARNES — EXPOSITOR AÉREO / GANCHEIRA SUPERIOR</span>
+                    <span>
+                      1. BOUTIQUE DE CARNES — EXPOSITOR AÉREO / GANCHEIRA SUPERIOR ({COUNTER_HOOK_WIDTH_CM} CM/PEÇA)
+                    </span>
                     <button
                       type="button"
                       className="counter-mini-add no-print"
@@ -1651,926 +3805,15 @@ export const ButcherCounterView: React.FC<ButcherCounterViewProps> = ({
 
             </div>
 
-            {/* ---------- 4. 45° ANGLED LATERAL MODULES (BOVINOS + BASE + ACRÍLICOS LADO A LADO + 2º MÓD. SUÍNOS) ---------- */}
-            {counter.corner.enabled && (
-              <div className="counter-lateral-modules-row">
-                {/* 1st 45° Lateral Module: Bovinos + Beef Base + Side-by-Side Lower Acrylics */}
-                <aside className="counter-corner-col" aria-label="Módulo lateral angulado 45 graus" data-testid="corner-primary-col">
-                  <div className="counter-corner-hdr">
-                    <div className="counter-corner-hdr-top">
-                      <input
-                        type="text"
-                        className="counter-inline-title is-corner no-print"
-                        value={counter.corner.title}
-                        onChange={(e) =>
-                          onChangeCounter(
-                            updateCounterCorner(counter, { title: e.target.value }),
-                            'Renomear canto 45°'
-                          )
-                        }
-                        aria-label="Título do módulo lateral 45°"
-                      />
-                      <button
-                        type="button"
-                        className="counter-mod-btn is-del no-print"
-                        title="Remover módulo lateral 45°"
-                        onClick={() =>
-                          onChangeCounter(
-                            updateCounterCorner(counter, { enabled: false }),
-                            'Desativar módulo lateral 45°'
-                          )
-                        }
-                      >
-                        ×
-                      </button>
-                    </div>
-                    <strong className="counter-print-only">{counter.corner.title}</strong>
-                    <div className="counter-corner-hdr-sub">
-                      <span>Vitrine Lateral 45°</span>
-                      {sideModules.length < MAX_COUNTER_LATERAL_MODULES && (
-                        <button
-                          type="button"
-                          className="counter-mini-add no-print"
-                          data-testid="add-lateral-module-btn"
-                          title="Adicionar 2º módulo lateral ao lado (ex: Suínos)"
-                          onClick={() => {
-                            onChangeCounter(
-                              addCounterLateralModule(counter, 'suinos'),
-                              'Adicionar 2º módulo lateral (Suínos)'
-                            );
-                            onNotify?.('➕ 2º Módulo Lateral (Suínos) adicionado ao lado!');
-                          }}
-                        >
-                          + 2º Mód. (Suínos)
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {counter.corner.hasTicketPanel && (
-                    <div className="counter-senha-box">
-                      <span>SENHA</span>
-                      <strong>218</strong>
-                    </div>
-                  )}
-
-                  {/* Upper Hanging Beef Hooks */}
-                  <div className="counter-corner-section">
-                    <div className="counter-corner-sec-hdr">
-                      <span>🪝 Ganchos — Vermelho Fresco</span>
-                      <button
-                        type="button"
-                        className="counter-mini-add no-print"
-                        disabled={counter.corner.hooks.length >= MAX_COUNTER_LIST_ITEMS}
-                        onClick={() =>
-                          openListEditor('corner_hook', `${counter.corner.title} · Novo Gancho`)
-                        }
-                      >
-                        +
-                      </button>
-                    </div>
-                    <div className="counter-corner-list">
-                      {counter.corner.hooks.map((it, idx) => (
-                        <div key={it.id} className="counter-corner-item">
-                          <button
-                            type="button"
-                            className="counter-corner-item-main"
-                            style={{ borderLeftColor: it.color }}
-                            onClick={() =>
-                              openListEditor(
-                                'corner_hook',
-                                `${counter.corner.title} · Gancho G${idx + 1}`,
-                                undefined,
-                                it
-                              )
-                            }
-                          >
-                            <strong>G{idx + 1} · {it.name}</strong>
-                            <small>
-                              Cód. {it.code}
-                              {it.qty ? ` · ${it.qty}` : ''}
-                            </small>
-                          </button>
-                          <div className="counter-corner-move no-print">
-                            <button
-                              type="button"
-                              disabled={idx === 0}
-                              onClick={() =>
-                                onChangeCounter(
-                                  moveCounterListItem(counter, 'corner_hook', it.id, -1),
-                                  'Mover gancho para cima'
-                                )
-                              }
-                              aria-label="Mover para cima"
-                            >
-                              ↑
-                            </button>
-                            <button
-                              type="button"
-                              disabled={idx >= counter.corner.hooks.length - 1}
-                              onClick={() =>
-                                onChangeCounter(
-                                  moveCounterListItem(counter, 'corner_hook', it.id, 1),
-                                  'Mover gancho para baixo'
-                                )
-                              }
-                              aria-label="Mover para baixo"
-                            >
-                              ↓
-                            </button>
-                            <button
-                              type="button"
-                              className="is-del"
-                              onClick={() =>
-                                onChangeCounter(
-                                  removeCounterListItem(counter, 'corner_hook', it.id),
-                                  `Remover ${it.name}`
-                                )
-                              }
-                              aria-label="Remover gancho"
-                            >
-                              ×
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Base Cortes Bovinos (ex: Lagarto Bovino, igual ao Aéreo) */}
-                  <div className="counter-corner-section counter-corner-base-sec" data-testid="corner-base-section">
-                    <div className="counter-corner-sec-hdr is-base">
-                      <span>🥩 Base — Cortes Bovinos</span>
-                      <button
-                        type="button"
-                        className="counter-mini-add no-print"
-                        data-testid="add-corner-base-btn"
-                        disabled={(counter.corner.baseItems || []).length >= MAX_COUNTER_LIST_ITEMS}
-                        onClick={() =>
-                          openListEditor(
-                            'corner_base',
-                            `${counter.corner.title} · Novo Corte Bovino na Base`,
-                            undefined,
-                            undefined,
-                            '#991b1b'
-                          )
-                        }
-                      >
-                        + Base Bovino
-                      </button>
-                    </div>
-                    <div className="counter-corner-list">
-                      {(counter.corner.baseItems || []).length === 0 ? (
-                        <div className="cm-empty-note">Sem cortes bovinos na base. Clique em + Base Bovino.</div>
-                      ) : (
-                        (counter.corner.baseItems || []).map((it, idx) => (
-                          <div key={it.id} className="counter-corner-item">
-                            <button
-                              type="button"
-                              className="counter-corner-item-main"
-                              style={{ borderLeftColor: it.color }}
-                              onClick={() =>
-                                openListEditor(
-                                  'corner_base',
-                                  `${counter.corner.title} · Base Bovinos B${idx + 1}`,
-                                  undefined,
-                                  it
-                                )
-                              }
-                            >
-                              <strong>B{idx + 1} · {it.name}</strong>
-                              <small>
-                                Cód. {it.code}
-                                {it.qty ? ` · ${it.qty}` : ''}
-                              </small>
-                            </button>
-                            <div className="counter-corner-move no-print">
-                              <button
-                                type="button"
-                                disabled={idx === 0}
-                                onClick={() =>
-                                  onChangeCounter(
-                                    moveCounterListItem(counter, 'corner_base', it.id, -1),
-                                    'Mover corte da base'
-                                  )
-                                }
-                                aria-label="Mover para cima"
-                              >
-                                ↑
-                              </button>
-                              <button
-                                type="button"
-                                disabled={idx >= (counter.corner.baseItems || []).length - 1}
-                                onClick={() =>
-                                  onChangeCounter(
-                                    moveCounterListItem(counter, 'corner_base', it.id, 1),
-                                    'Mover corte da base'
-                                  )
-                                }
-                                aria-label="Mover para baixo"
-                              >
-                                ↓
-                              </button>
-                              <button
-                                type="button"
-                                className="is-del"
-                                onClick={() =>
-                                  onChangeCounter(
-                                    removeCounterListItem(counter, 'corner_base', it.id),
-                                    `Remover ${it.name}`
-                                  )
-                                }
-                                aria-label="Remover corte da base"
-                              >
-                                ×
-                              </button>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Lower Side-by-Side Acrylic Sections (in place of Cubas: Frango | Toscana | Miúdos + Add/Remove) */}
-                  <div className="counter-corner-section is-cubas" data-testid="corner-acrylics-section">
-                    <div className="counter-corner-sec-hdr">
-                      <span>🧊 Acrílicos Lado a Lado ({acrylicSections.length})</span>
-                      {lowerAcrylicEnabled && acrylicSections.length < MAX_COUNTER_ACRYLIC_SECTIONS ? (
-                        <button
-                          type="button"
-                          className="counter-mini-add no-print"
-                          data-testid="add-acrylic-section-btn"
-                          onClick={() => {
-                            onChangeCounter(
-                              addCounterAcrylicSection(counter, 'Novo Acrílico', '#991b1b'),
-                              'Adicionar módulo de acrílico'
-                            );
-                            onNotify?.('➕ Novo bloco de acrílico adicionado!');
-                          }}
-                        >
-                          + Acrílico
-                        </button>
-                      ) : !lowerAcrylicEnabled ? (
-                        <button
-                          type="button"
-                          className="counter-mini-add no-print"
-                          onClick={() =>
-                            onChangeCounter(
-                              updateCounterLowerAcrylic(counter, { enabled: true }),
-                              'Ativar acrílicos inferiores'
-                            )
-                          }
-                        >
-                          Ativar
-                        </button>
-                      ) : null}
-                    </div>
-
-                    {!lowerAcrylicEnabled ? (
-                      <div className="cm-empty-note" style={{ padding: '8px' }}>
-                        Acrílicos inferiores ocultos (clique em Ativar ou ajuste em Estrutura).
-                      </div>
-                    ) : (
-                      <div className="counter-corner-acrylics-grid">
-                        {acrylicSections.map((sec, sIdx) => (
-                          <div
-                            key={sec.id}
-                            className="counter-acrylic-side"
-                            style={{ borderTop: `3.5px solid ${sec.color}` }}
-                            data-testid={`acrylic-section-card-${sIdx}`}
-                          >
-                            <div className="counter-acrylic-side-hdr">
-                              <input
-                                type="text"
-                                className="counter-inline-title is-dark-text no-print"
-                                value={sec.title}
-                                onChange={(e) =>
-                                  onChangeCounter(
-                                    updateCounterAcrylicSection(counter, sec.id, { title: e.target.value }),
-                                    'Renomear bloco de acrílico'
-                                  )
-                                }
-                                aria-label={`Título do acrílico ${sIdx + 1}`}
-                              />
-                              <span className="counter-print-only">{sec.title}</span>
-                              <div className="counter-hook-mini-bar no-print" style={{ marginTop: 0, paddingTop: 0, borderTop: 'none' }}>
-                                <button
-                                  type="button"
-                                  disabled={sIdx === 0}
-                                  title="Mover bloco à esquerda"
-                                  onClick={() =>
-                                    onChangeCounter(
-                                      moveCounterAcrylicSection(counter, sec.id, -1),
-                                      'Reordenar acrílico'
-                                    )
-                                  }
-                                >
-                                  ←
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={sIdx >= acrylicSections.length - 1}
-                                  title="Mover bloco à direita"
-                                  onClick={() =>
-                                    onChangeCounter(
-                                      moveCounterAcrylicSection(counter, sec.id, 1),
-                                      'Reordenar acrílico'
-                                    )
-                                  }
-                                >
-                                  →
-                                </button>
-                                <button
-                                  type="button"
-                                  className="is-del"
-                                  title={`Remover bloco ${sec.title}`}
-                                  aria-label={`Remover bloco ${sec.title}`}
-                                  onClick={() => {
-                                    onChangeCounter(
-                                      removeCounterAcrylicSection(counter, sec.id),
-                                      `Remover ${sec.title}`
-                                    );
-                                    onNotify?.(`🗑️ Bloco "${sec.title}" removido.`);
-                                  }}
-                                >
-                                  ×
-                                </button>
-                              </div>
-                            </div>
-
-                            <div className="counter-acrylic-subtools no-print">
-                              <select
-                                value={sec.color}
-                                onChange={(e) =>
-                                  onChangeCounter(
-                                    updateCounterAcrylicSection(counter, sec.id, { color: e.target.value }),
-                                    'Alterar setor do acrílico'
-                                  )
-                                }
-                                aria-label={`Setor de ${sec.title}`}
-                              >
-                                {COUNTER_SECTOR_COLORS.map((sc) => (
-                                  <option key={sc.color} value={sc.color}>
-                                    {sc.shortLabel}
-                                  </option>
-                                ))}
-                              </select>
-                              <button
-                                type="button"
-                                className="counter-mini-add is-dark"
-                                disabled={sec.items.length >= MAX_COUNTER_ACRYLIC_ITEMS}
-                                onClick={() =>
-                                  openListEditor(
-                                    'acrylic_section',
-                                    `${sec.title} · Nova Cuba`,
-                                    sec.id,
-                                    undefined,
-                                    sec.color
-                                  )
-                                }
-                              >
-                                + Cuba
-                              </button>
-                            </div>
-
-                            <div className="counter-corner-list" style={{ padding: 0 }}>
-                              {sec.items.length === 0 ? (
-                                <div className="cm-empty-note">Sem cubas. Clique em + Cuba.</div>
-                              ) : (
-                                sec.items.map((it, idx) => (
-                                  <div key={it.id} className="counter-corner-item">
-                                    <button
-                                      type="button"
-                                      className="counter-corner-item-main"
-                                      style={{ borderLeftColor: it.color }}
-                                      onClick={() =>
-                                        openListEditor(
-                                          'acrylic_section',
-                                          `${sec.title} · Cuba ${idx + 1}`,
-                                          sec.id,
-                                          it,
-                                          sec.color
-                                        )
-                                      }
-                                    >
-                                      <strong>A{sIdx + 1}.{idx + 1} · {it.name}</strong>
-                                      <small>
-                                        Cód. {it.code}
-                                        {it.qty ? ` · ${it.qty}` : ''}
-                                      </small>
-                                    </button>
-                                    <div className="counter-corner-move no-print">
-                                      <button
-                                        type="button"
-                                        disabled={idx === 0}
-                                        onClick={() =>
-                                          onChangeCounter(
-                                            moveCounterListItem(counter, 'acrylic_section', it.id, -1, sec.id),
-                                            'Reordenar cuba'
-                                          )
-                                        }
-                                        aria-label="Mover para cima"
-                                      >
-                                        ↑
-                                      </button>
-                                      <button
-                                        type="button"
-                                        disabled={idx >= sec.items.length - 1}
-                                        onClick={() =>
-                                          onChangeCounter(
-                                            moveCounterListItem(counter, 'acrylic_section', it.id, 1, sec.id),
-                                            'Reordenar cuba'
-                                          )
-                                        }
-                                        aria-label="Mover para baixo"
-                                      >
-                                        ↓
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="is-del"
-                                        onClick={() =>
-                                          onChangeCounter(
-                                            removeCounterListItem(counter, 'acrylic_section', it.id, sec.id),
-                                            `Remover ${it.name}`
-                                          )
-                                        }
-                                        aria-label="Remover cuba"
-                                      >
-                                        ×
-                                      </button>
-                                    </div>
-                                  </div>
-                                ))
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </aside>
-
-                {/* 2nd+ Side-by-Side Lateral Modules (Suínos & Especiais, 100% Editable) */}
-                {sideModules.map((sm, smIdx) => (
-                  <aside
-                    key={sm.id}
-                    className="counter-corner-col is-side-module"
-                    aria-label={sm.title}
-                    data-testid={`lateral-module-card-${smIdx}`}
-                  >
-                    <div
-                      className="counter-corner-hdr"
-                      style={{
-                        background: `linear-gradient(135deg, ${sm.color} 0%, #0e223d 100%)`,
-                      }}
-                    >
-                      <div className="counter-corner-hdr-top">
-                        <input
-                          type="text"
-                          className="counter-inline-title is-corner no-print"
-                          value={sm.title}
-                          onChange={(e) =>
-                            onChangeCounter(
-                              updateCounterLateralModule(counter, sm.id, { title: e.target.value }),
-                              'Renomear módulo lateral'
-                            )
-                          }
-                          aria-label={`Título do módulo lateral ${smIdx + 2}`}
-                        />
-                        <div className="counter-mod-actions no-print">
-                          <button
-                            type="button"
-                            className="counter-mod-btn"
-                            disabled={smIdx === 0}
-                            title="Mover módulo à esquerda"
-                            onClick={() =>
-                              onChangeCounter(
-                                moveCounterLateralModule(counter, sm.id, -1),
-                                'Mover módulo lateral'
-                              )
-                            }
-                          >
-                            ←
-                          </button>
-                          <button
-                            type="button"
-                            className="counter-mod-btn"
-                            disabled={smIdx >= sideModules.length - 1}
-                            title="Mover módulo à direita"
-                            onClick={() =>
-                              onChangeCounter(
-                                moveCounterLateralModule(counter, sm.id, 1),
-                                'Mover módulo lateral'
-                              )
-                            }
-                          >
-                            →
-                          </button>
-                          <button
-                            type="button"
-                            className="counter-mod-btn is-del"
-                            title={`Remover ${sm.title}`}
-                            aria-label={`Remover ${sm.title}`}
-                            onClick={() => {
-                              onChangeCounter(
-                                removeCounterLateralModule(counter, sm.id),
-                                `Remover ${sm.title}`
-                              );
-                              onNotify?.(`🗑️ ${sm.title} removido.`);
-                            }}
-                          >
-                            ×
-                          </button>
-                        </div>
-                      </div>
-                      <strong className="counter-print-only">{sm.title}</strong>
-                      <div className="counter-corner-hdr-sub">
-                        <input
-                          type="text"
-                          className="counter-inline-title is-corner no-print"
-                          style={{ fontSize: '9.5px', textAlign: 'left' }}
-                          value={sm.subtitle}
-                          placeholder="Subtítulo..."
-                          onChange={(e) =>
-                            onChangeCounter(
-                              updateCounterLateralModule(counter, sm.id, { subtitle: e.target.value }),
-                              'Editar subtítulo do módulo lateral'
-                            )
-                          }
-                          aria-label={`Subtítulo de ${sm.title}`}
-                        />
-                        <select
-                          className="counter-mini-select no-print"
-                          value={sm.color}
-                          onChange={(e) =>
-                            onChangeCounter(
-                              updateCounterLateralModule(counter, sm.id, { color: e.target.value }),
-                              'Alterar setor do módulo lateral'
-                            )
-                          }
-                          aria-label={`Setor de ${sm.title}`}
-                        >
-                          {COUNTER_SECTOR_COLORS.map((sc) => (
-                            <option key={sc.color} value={sc.color}>
-                              {sc.shortLabel}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    {/* Side Module Hooks */}
-                    <div className="counter-corner-section">
-                      <div className="counter-corner-sec-hdr">
-                        <span>🪝 Ganchos ({sm.hooks.length})</span>
-                        <button
-                          type="button"
-                          className="counter-mini-add no-print"
-                          disabled={sm.hooks.length >= MAX_COUNTER_LIST_ITEMS}
-                          onClick={() =>
-                            openListEditor(
-                              'lateral_hook',
-                              `${sm.title} · Novo Gancho`,
-                              sm.id,
-                              undefined,
-                              sm.color
-                            )
-                          }
-                        >
-                          +
-                        </button>
-                      </div>
-                      <div className="counter-corner-list">
-                        {sm.hooks.map((it, idx) => (
-                          <div key={it.id} className="counter-corner-item">
-                            <button
-                              type="button"
-                              className="counter-corner-item-main"
-                              style={{ borderLeftColor: it.color }}
-                              onClick={() =>
-                                openListEditor(
-                                  'lateral_hook',
-                                  `${sm.title} · Gancho G${idx + 1}`,
-                                  sm.id,
-                                  it,
-                                  sm.color
-                                )
-                              }
-                            >
-                              <strong>G{idx + 1} · {it.name}</strong>
-                              <small>Cód. {it.code}{it.qty ? ` · ${it.qty}` : ''}</small>
-                            </button>
-                            <div className="counter-corner-move no-print">
-                              <button
-                                type="button"
-                                disabled={idx === 0}
-                                onClick={() =>
-                                  onChangeCounter(
-                                    moveCounterListItem(counter, 'lateral_hook', it.id, -1, sm.id),
-                                    'Reordenar gancho'
-                                  )
-                                }
-                              >
-                                ↑
-                              </button>
-                              <button
-                                type="button"
-                                disabled={idx >= sm.hooks.length - 1}
-                                onClick={() =>
-                                  onChangeCounter(
-                                    moveCounterListItem(counter, 'lateral_hook', it.id, 1, sm.id),
-                                    'Reordenar gancho'
-                                  )
-                                }
-                              >
-                                ↓
-                              </button>
-                              <button
-                                type="button"
-                                className="is-del"
-                                onClick={() =>
-                                  onChangeCounter(
-                                    removeCounterListItem(counter, 'lateral_hook', it.id, sm.id),
-                                    `Remover ${it.name}`
-                                  )
-                                }
-                              >
-                                ×
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Side Module Base Items */}
-                    <div className="counter-corner-section counter-corner-base-sec">
-                      <div className="counter-corner-sec-hdr is-base">
-                        <span>🥩 Base — Cortes ({sm.baseItems.length})</span>
-                        <button
-                          type="button"
-                          className="counter-mini-add no-print"
-                          disabled={sm.baseItems.length >= MAX_COUNTER_LIST_ITEMS}
-                          onClick={() =>
-                            openListEditor(
-                              'lateral_base',
-                              `${sm.title} · Novo Item na Base`,
-                              sm.id,
-                              undefined,
-                              sm.color
-                            )
-                          }
-                        >
-                          + Base
-                        </button>
-                      </div>
-                      <div className="counter-corner-list">
-                        {sm.baseItems.map((it, idx) => (
-                          <div key={it.id} className="counter-corner-item">
-                            <button
-                              type="button"
-                              className="counter-corner-item-main"
-                              style={{ borderLeftColor: it.color }}
-                              onClick={() =>
-                                openListEditor(
-                                  'lateral_base',
-                                  `${sm.title} · Base B${idx + 1}`,
-                                  sm.id,
-                                  it,
-                                  sm.color
-                                )
-                              }
-                            >
-                              <strong>B{idx + 1} · {it.name}</strong>
-                              <small>Cód. {it.code}{it.qty ? ` · ${it.qty}` : ''}</small>
-                            </button>
-                            <div className="counter-corner-move no-print">
-                              <button
-                                type="button"
-                                disabled={idx === 0}
-                                onClick={() =>
-                                  onChangeCounter(
-                                    moveCounterListItem(counter, 'lateral_base', it.id, -1, sm.id),
-                                    'Reordenar item da base'
-                                  )
-                                }
-                              >
-                                ↑
-                              </button>
-                              <button
-                                type="button"
-                                disabled={idx >= sm.baseItems.length - 1}
-                                onClick={() =>
-                                  onChangeCounter(
-                                    moveCounterListItem(counter, 'lateral_base', it.id, 1, sm.id),
-                                    'Reordenar item da base'
-                                  )
-                                }
-                              >
-                                ↓
-                              </button>
-                              <button
-                                type="button"
-                                className="is-del"
-                                onClick={() =>
-                                  onChangeCounter(
-                                    removeCounterListItem(counter, 'lateral_base', it.id, sm.id),
-                                    `Remover ${it.name}`
-                                  )
-                                }
-                              >
-                                ×
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Side Module Modular Acrylics */}
-                    <div className="counter-corner-section is-cubas">
-                      <div className="counter-corner-sec-hdr">
-                        <span>🧊 Acrílicos ({sm.acrylicSections.length})</span>
-                        {sm.acrylicSections.length < MAX_COUNTER_ACRYLIC_SECTIONS && (
-                          <button
-                            type="button"
-                            className="counter-mini-add no-print"
-                            onClick={() =>
-                              onChangeCounter(
-                                addCounterLateralAcrylicSection(counter, sm.id, 'Novo Acrílico', sm.color),
-                                'Adicionar acrílico no módulo lateral'
-                              )
-                            }
-                          >
-                            + Acrílico
-                          </button>
-                        )}
-                      </div>
-                      <div className="counter-corner-acrylics-grid">
-                        {sm.acrylicSections.map((sec, sIdx) => (
-                          <div
-                            key={sec.id}
-                            className="counter-acrylic-side"
-                            style={{ borderTop: `3.5px solid ${sec.color}` }}
-                          >
-                            <div className="counter-acrylic-side-hdr">
-                              <input
-                                type="text"
-                                className="counter-inline-title is-dark-text no-print"
-                                value={sec.title}
-                                onChange={(e) =>
-                                  onChangeCounter(
-                                    updateCounterLateralAcrylicSection(counter, sm.id, sec.id, {
-                                      title: e.target.value,
-                                    }),
-                                    'Renomear acrílico lateral'
-                                  )
-                                }
-                                aria-label={`Título do acrílico ${sIdx + 1} de ${sm.title}`}
-                              />
-                              <div className="counter-hook-mini-bar no-print" style={{ marginTop: 0, paddingTop: 0, borderTop: 'none' }}>
-                                <button
-                                  type="button"
-                                  disabled={sIdx === 0}
-                                  onClick={() =>
-                                    onChangeCounter(
-                                      moveCounterLateralAcrylicSection(counter, sm.id, sec.id, -1),
-                                      'Reordenar acrílico lateral'
-                                    )
-                                  }
-                                >
-                                  ←
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={sIdx >= sm.acrylicSections.length - 1}
-                                  onClick={() =>
-                                    onChangeCounter(
-                                      moveCounterLateralAcrylicSection(counter, sm.id, sec.id, 1),
-                                      'Reordenar acrílico lateral'
-                                    )
-                                  }
-                                >
-                                  →
-                                </button>
-                                <button
-                                  type="button"
-                                  className="is-del"
-                                  title={`Remover ${sec.title}`}
-                                  onClick={() =>
-                                    onChangeCounter(
-                                      removeCounterLateralAcrylicSection(counter, sm.id, sec.id),
-                                      `Remover ${sec.title}`
-                                    )
-                                  }
-                                >
-                                  ×
-                                </button>
-                              </div>
-                            </div>
-                            <div className="counter-acrylic-subtools no-print">
-                              <select
-                                value={sec.color}
-                                onChange={(e) =>
-                                  onChangeCounter(
-                                    updateCounterLateralAcrylicSection(counter, sm.id, sec.id, {
-                                      color: e.target.value,
-                                    }),
-                                    'Alterar setor do acrílico lateral'
-                                  )
-                                }
-                              >
-                                {COUNTER_SECTOR_COLORS.map((sc) => (
-                                  <option key={sc.color} value={sc.color}>
-                                    {sc.shortLabel}
-                                  </option>
-                                ))}
-                              </select>
-                              <button
-                                type="button"
-                                className="counter-mini-add is-dark"
-                                disabled={sec.items.length >= MAX_COUNTER_ACRYLIC_ITEMS}
-                                onClick={() =>
-                                  openListEditor(
-                                    'lateral_acrylic',
-                                    `${sm.title} · ${sec.title} · Nova Cuba`,
-                                    `${sm.id}::${sec.id}`,
-                                    undefined,
-                                    sec.color
-                                  )
-                                }
-                              >
-                                + Cuba
-                              </button>
-                            </div>
-                            <div className="counter-corner-list" style={{ padding: 0 }}>
-                              {sec.items.map((it, idx) => (
-                                <div key={it.id} className="counter-corner-item">
-                                  <button
-                                    type="button"
-                                    className="counter-corner-item-main"
-                                    style={{ borderLeftColor: it.color }}
-                                    onClick={() =>
-                                      openListEditor(
-                                        'lateral_acrylic',
-                                        `${sm.title} · ${sec.title} · Cuba ${idx + 1}`,
-                                        `${sm.id}::${sec.id}`,
-                                        it,
-                                        sec.color
-                                      )
-                                    }
-                                  >
-                                    <strong>C{idx + 1} · {it.name}</strong>
-                                    <small>Cód. {it.code}{it.qty ? ` · ${it.qty}` : ''}</small>
-                                  </button>
-                                  <div className="counter-corner-move no-print">
-                                    <button
-                                      type="button"
-                                      disabled={idx === 0}
-                                      onClick={() =>
-                                        onChangeCounter(
-                                          moveCounterListItem(counter, 'lateral_acrylic', it.id, -1, `${sm.id}::${sec.id}`),
-                                          'Reordenar cuba lateral'
-                                        )
-                                      }
-                                    >
-                                      ↑
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={idx >= sec.items.length - 1}
-                                      onClick={() =>
-                                        onChangeCounter(
-                                          moveCounterListItem(counter, 'lateral_acrylic', it.id, 1, `${sm.id}::${sec.id}`),
-                                          'Reordenar cuba lateral'
-                                        )
-                                      }
-                                    >
-                                      ↓
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="is-del"
-                                      onClick={() =>
-                                        onChangeCounter(
-                                          removeCounterListItem(counter, 'lateral_acrylic', it.id, `${sm.id}::${sec.id}`),
-                                          `Remover ${it.name}`
-                                        )
-                                      }
-                                    >
-                                      ×
-                                    </button>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </aside>
-                ))}
+            {/* ---------- 4. RIGHT-SIDE LATERAL DOORS (PROPORTIONALLY ALIGNED) ---------- */}
+            {counter.corner.enabled && lateralDoors.right.length > 0 && (
+              <div className="counter-lateral-modules-row is-right" data-testid="edit-lateral-right-row">
+                {lateralDoors.right.map((door) => {
+                  if (door.kind === 'primary') return renderPrimaryCornerModule('right');
+                  const smIdx = sideModules.findIndex((m) => m.id === door.id);
+                  const sm = smIdx >= 0 ? sideModules[smIdx] : undefined;
+                  return sm ? renderExtraLateralModule(sm, smIdx, 'right') : null;
+                })}
               </div>
             )}
           </div>

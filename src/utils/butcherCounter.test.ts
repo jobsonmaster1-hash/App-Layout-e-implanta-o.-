@@ -5,11 +5,16 @@ import {
   addCounterLateralAcrylicSection,
   addCounterLateralModule,
   addCounterModule,
+  applyCounterLateralSidePreset,
+  clampAcrylicWidthCm,
   computeButcherCounterStats,
+  COUNTER_HOOK_WIDTH_CM,
   createCounterPreset25,
   createCounterPreset36,
   duplicateCounterModule,
   duplicateCounterTrayToEmpty,
+  getCounterLateralDoorsBySide,
+  getCounterLateralSideMode,
   getLowerAcrylicSections,
   MAX_COUNTER_LIST_ITEMS,
   moveCounterAcrylicSection,
@@ -25,6 +30,7 @@ import {
   setCounterTrayItem,
   updateCounterAcrylicSection,
   updateCounterCorner,
+  updateCounterLateralAcrylicSection,
   updateCounterLateralModule,
   updateCounterLowerAcrylic,
   updateCounterMeta,
@@ -330,3 +336,119 @@ test('caps aerial/corner item lists at MAX_COUNTER_LIST_ITEMS and keeps Firestor
   assert.equal(decoded.butcherCounter?.lowerAcrylic?.leftItems.length, 5);
   assert.equal(decoded.butcherCounter?.lowerAcrylic?.rightItems.length, 5);
 });
+
+test('supports left, right, and both-side lateral doors (Porta 1/Porta 2+), 12 cm hooks, and 15-20 cm vertical acrylics with Firestore persistence', () => {
+  assert.equal(COUNTER_HOOK_WIDTH_CM, 12);
+  assert.equal(clampAcrylicWidthCm(undefined), 18);
+  assert.equal(clampAcrylicWidthCm(10), 15);
+  assert.equal(clampAcrylicWidthCm(15), 15);
+  assert.equal(clampAcrylicWidthCm(20), 20);
+  assert.equal(clampAcrylicWidthCm(32), 20);
+
+  let c = createCounterPreset36();
+  assert.equal(getCounterLateralSideMode(c), 'right');
+  let doors = getCounterLateralDoorsBySide(c);
+  assert.equal(doors.left.length, 0);
+  assert.equal(doors.right.length, 1);
+  assert.equal(doors.right[0].doorNumber, 1);
+
+  // Switch to Left preset
+  c = applyCounterLateralSidePreset(c, 'left');
+  assert.equal(getCounterLateralSideMode(c), 'left');
+  doors = getCounterLateralDoorsBySide(c);
+  assert.equal(doors.left.length, 1);
+  assert.equal(doors.right.length, 0);
+  assert.equal(doors.left[0].doorNumber, 1);
+
+  // Switch to Both sides preset (auto-creates Porta 2 on opposite side)
+  c = applyCounterLateralSidePreset(c, 'both');
+  assert.equal(getCounterLateralSideMode(c), 'both');
+  doors = getCounterLateralDoorsBySide(c);
+  assert.equal(doors.left.length, 1);
+  assert.equal(doors.right.length, 1);
+  assert.equal(doors.left[0].doorNumber, 1);
+  assert.equal(doors.right[0].doorNumber, 2);
+
+  // Add Porta 3 explicitly on the left side and update narrow acrylic widths (15-20 cm)
+  c = addCounterLateralModule(c, 'custom', 'left');
+  doors = getCounterLateralDoorsBySide(c);
+  assert.equal(doors.left.length, 2);
+  assert.equal(doors.right.length, 1);
+
+  const primarySec = getLowerAcrylicSections(c)[0];
+  c = updateCounterAcrylicSection(c, primarySec.id, { widthCm: 15 });
+  assert.equal(getLowerAcrylicSections(c)[0].widthCm, 15);
+
+  const porta2 = c.corner.sideModules![0];
+  c = updateCounterLateralAcrylicSection(c, porta2.id, porta2.acrylicSections[0].id, { widthCm: 20 });
+  assert.equal(c.corner.sideModules![0].acrylicSections[0].widthCm, 20);
+
+  // Verify Firestore round-trip keeps side & widthCm intact
+  const state = normalizeStoreState({ butcherCounter: c }, 'loja_portas');
+  const encoded = encodeStoreForFirestore(state, 'loja_portas', 'user_1');
+  const decoded = decodeStoreFromFirestore(encoded, 'loja_portas');
+  assert.equal(decoded.butcherCounter?.corner.side, 'left');
+  assert.equal(decoded.butcherCounter?.corner.sideModules?.[0].side, 'right');
+  assert.equal(decoded.butcherCounter?.corner.sideModules?.[1].side, 'left');
+  assert.equal(decoded.butcherCounter?.lowerAcrylic?.sections?.[0].widthCm, 15);
+  assert.equal(decoded.butcherCounter?.corner.sideModules?.[0].acrylicSections[0].widthCm, 20);
+});
+
+
+test('supports left, right, and both-side lateral doors (Porta 1/Porta 2+), 12 cm hooks, and 15-20 cm vertical acrylics with Firestore persistence', () => {
+  assert.equal(COUNTER_HOOK_WIDTH_CM, 12);
+  assert.equal(clampAcrylicWidthCm(undefined), 18);
+  assert.equal(clampAcrylicWidthCm(10), 15);
+  assert.equal(clampAcrylicWidthCm(15), 15);
+  assert.equal(clampAcrylicWidthCm(20), 20);
+  assert.equal(clampAcrylicWidthCm(32), 20);
+
+  let c = createCounterPreset36();
+  assert.equal(getCounterLateralSideMode(c), 'right');
+  let doors = getCounterLateralDoorsBySide(c);
+  assert.equal(doors.left.length, 0);
+  assert.equal(doors.right.length, 1);
+  assert.equal(doors.right[0].doorNumber, 1);
+
+  // Switch to Left preset
+  c = applyCounterLateralSidePreset(c, 'left');
+  assert.equal(getCounterLateralSideMode(c), 'left');
+  doors = getCounterLateralDoorsBySide(c);
+  assert.equal(doors.left.length, 1);
+  assert.equal(doors.right.length, 0);
+  assert.equal(doors.left[0].doorNumber, 1);
+
+  // Switch to Both sides preset (auto-creates Porta 2 on opposite side)
+  c = applyCounterLateralSidePreset(c, 'both');
+  assert.equal(getCounterLateralSideMode(c), 'both');
+  doors = getCounterLateralDoorsBySide(c);
+  assert.equal(doors.left.length, 1);
+  assert.equal(doors.right.length, 1);
+  assert.equal(doors.left[0].doorNumber, 1);
+  assert.equal(doors.right[0].doorNumber, 2);
+
+  // Add Porta 3 explicitly on the left side and update narrow acrylic widths (15-20 cm)
+  c = addCounterLateralModule(c, 'custom', 'left');
+  doors = getCounterLateralDoorsBySide(c);
+  assert.equal(doors.left.length, 2);
+  assert.equal(doors.right.length, 1);
+
+  const primarySec = getLowerAcrylicSections(c)[0];
+  c = updateCounterAcrylicSection(c, primarySec.id, { widthCm: 15 });
+  assert.equal(getLowerAcrylicSections(c)[0].widthCm, 15);
+
+  const porta2 = c.corner.sideModules![0];
+  c = updateCounterLateralAcrylicSection(c, porta2.id, porta2.acrylicSections[0].id, { widthCm: 20 });
+  assert.equal(c.corner.sideModules![0].acrylicSections[0].widthCm, 20);
+
+  // Verify Firestore round-trip keeps side & widthCm intact
+  const state = normalizeStoreState({ butcherCounter: c }, 'loja_portas');
+  const encoded = encodeStoreForFirestore(state, 'loja_portas', 'user_1');
+  const decoded = decodeStoreFromFirestore(encoded, 'loja_portas');
+  assert.equal(decoded.butcherCounter?.corner.side, 'left');
+  assert.equal(decoded.butcherCounter?.corner.sideModules?.[0].side, 'right');
+  assert.equal(decoded.butcherCounter?.corner.sideModules?.[1].side, 'left');
+  assert.equal(decoded.butcherCounter?.lowerAcrylic?.sections?.[0].widthCm, 15);
+  assert.equal(decoded.butcherCounter?.corner.sideModules?.[0].acrylicSections[0].widthCm, 20);
+});
+
