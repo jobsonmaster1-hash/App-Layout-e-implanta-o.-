@@ -203,9 +203,6 @@ export const ButcherCounterView: React.FC<ButcherCounterViewProps> = ({
   const lateralDoors = useMemo(() => getCounterLateralDoorsBySide(counter), [counter]);
   const lateralSideMode = useMemo(() => getCounterLateralSideMode(counter), [counter]);
   const primaryCornerSide = normalizeLateralSide(counter.corner.side, 'right');
-  const lateralDoors = useMemo(() => getCounterLateralDoorsBySide(counter), [counter]);
-  const lateralSideMode = useMemo(() => getCounterLateralSideMode(counter), [counter]);
-  const primaryCornerSide = normalizeLateralSide(counter.corner.side, 'right');
   const unifiedMemory = useMemo(() => buildUnifiedMasterMemory(catalog), [catalog]);
   const modalPullHits = useMemo(() => {
     if (!modalPullQuery.trim()) return [];
