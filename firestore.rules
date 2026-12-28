@@ -1,0 +1,364 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions (Eight Pillars)
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        ) ||
+        request.auth.token.email == 'jobsonmaster1@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isStrBound(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function areImmutableUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isImmutableOrBackfilled(field) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([field]) ||
+        !(field in resource.data);
+    }
+
+    function isValidCreatedTimestamps(data) {
+      return data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.createdAt == request.time &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidUpdatedTimestamps(data) {
+      return data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        isStrBound(data.displayName, 1, 140) &&
+        isStrBound(data.email, 3, 200) &&
+        isOptionalStr(data, 'photoURL', 1000) &&
+        data.role in ['technician', 'admin'];
+    }
+
+    function isValidButcherCounter(bc) {
+      return bc is map &&
+        bc.keys().hasOnly([
+          'preset', 'title', 'subtitle', 'scalesCount', 'hasTicketDispenser',
+          'hasAerial', 'aerialBays', 'modules', 'lowerAcrylic', 'corner', 'notes'
+        ]) &&
+        bc.preset in ['36_4x3x3', '25_5x5'] &&
+        isOptionalStr(bc, 'title', 90) &&
+        isOptionalStr(bc, 'subtitle', 120) &&
+        isOptionalStr(bc, 'notes', 280) &&
+        (!('scalesCount' in bc) || (bc.scalesCount is int && bc.scalesCount >= 1 && bc.scalesCount <= 8)) &&
+        isOptionalBool(bc, 'hasTicketDispenser') &&
+        isOptionalBool(bc, 'hasAerial') &&
+        (!('aerialBays' in bc) || (bc.aerialBays is list && bc.aerialBays.size() <= 6)) &&
+        (!('modules' in bc) || (bc.modules is list && bc.modules.size() >= 1 && bc.modules.size() <= 8)) &&
+        (!('lowerAcrylic' in bc) || bc.lowerAcrylic is map) &&
+        (!('corner' in bc) || bc.corner is map);
+    }
+
+    function isValidStoreWorkspace(data, userId, storeId) {
+      return data.keys().hasOnly([
+          'ownerId', 'storeId', 'bovSyncWithPb', 'summarySyncWithBoard', 'osSource',
+          'boards', 'photos', 'boardFrames', 'boardLayout',
+          'osMeta', 'osTasks', 'osChecks', 'doorLabels',
+          'bookTitle', 'bookNotes', 'bookExtras', 'cutSheets', 'islands', 'butcherCounter',
+          'completion', 'mediaClipped', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'ownerId', 'storeId', 'boards', 'photos', 'osMeta', 'osTasks', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.storeId == storeId &&
+        isValidId(storeId) &&
+        isOptionalBool(data, 'bovSyncWithPb') &&
+        isOptionalBool(data, 'summarySyncWithBoard') &&
+        isOptionalBool(data, 'mediaClipped') &&
+        (!('osSource' in data) || data.osSource in ['pa', 'pb', 'bov', 'sui', 'ave', 'atm']) &&
+        data.boards is map &&
+        data.boards.keys().hasOnly(['pa', 'pb', 'bov', 'sui', 'ave']) &&
+        data.photos is map &&
+        data.photos.keys().hasOnly(['pa', 'pb', 'bov', 'sui', 'ave']) &&
+        (!('boardFrames' in data) || (data.boardFrames is map && data.boardFrames.keys().hasOnly(['pa', 'pb', 'bov', 'sui', 'ave']))) &&
+        (!('boardLayout' in data) || (data.boardLayout is map && data.boardLayout.keys().hasOnly(['pa', 'pb', 'bov', 'sui', 'ave']))) &&
+        data.osMeta is map &&
+        data.osTasks is list &&
+        data.osTasks.size() <= 500 &&
+        (!('osChecks' in data) || data.osChecks is map) &&
+        (!('doorLabels' in data) || data.doorLabels is map) &&
+        isOptionalStr(data, 'bookTitle', 200) &&
+        (!('bookNotes' in data) || (data.bookNotes is map && data.bookNotes.keys().hasOnly(['pa', 'pb', 'bov', 'sui', 'ave']))) &&
+        (!('bookExtras' in data) || (data.bookExtras is list && data.bookExtras.size() <= 80)) &&
+        (!('cutSheets' in data) || (data.cutSheets is list && data.cutSheets.size() <= 200)) &&
+        (
+          !('islands' in data) || (
+            data.islands is list &&
+            data.islands.size() <= 30 &&
+            (data.islands.size() == 0 || (
+              data.islands[0] is map &&
+              data.islands[0].keys().hasAll(['id', 'title', 'items']) &&
+              data.islands[0].keys().hasOnly([
+                'id', 'number', 'title', 'subtitle', 'color',
+                'baysPerSide', 'baySizeM',
+                'hasHead1', 'hasHead2', 'hasAerial',
+                'head1Label', 'head2Label',
+                'notes', 'items'
+              ]) &&
+              data.islands[0].items is list &&
+              data.islands[0].items.size() <= 120
+            ))
+          )
+        ) &&
+        (!('butcherCounter' in data) || isValidButcherCounter(data.butcherCounter)) &&
+        (!('completion' in data) || data.completion is map);
+    }
+
+    function isValidCompletedStore(data, userId, storeId) {
+      return data.keys().hasOnly([
+          'id', 'ownerId', 'storeId', 'storeName', 'storeAddr',
+          'completedAt', 'completedBy', 'notes',
+          'gerente', 'pereciveis', 'encarregado', 'acougueiro',
+          'metrics', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'ownerId', 'storeId', 'storeName', 'completedAt', 'metrics', 'createdAt', 'updatedAt'
+        ]) &&
+        isStrBound(data.id, 1, 140) &&
+        data.ownerId == userId &&
+        data.storeId == storeId &&
+        isValidId(storeId) &&
+        isStrBound(data.storeName, 1, 160) &&
+        isOptionalStr(data, 'storeAddr', 240) &&
+        isStrBound(data.completedAt, 1, 64) &&
+        isOptionalStr(data, 'completedBy', 140) &&
+        isOptionalStr(data, 'notes', 1000) &&
+        isOptionalStr(data, 'gerente', 140) &&
+        isOptionalStr(data, 'pereciveis', 140) &&
+        isOptionalStr(data, 'encarregado', 140) &&
+        isOptionalStr(data, 'acougueiro', 140) &&
+        data.metrics is map;
+    }
+
+    function isValidCatalogSettings(data, userId) {
+      return data.keys().hasOnly(['ownerId', 'customItems', 'createdAt', 'updatedAt']) &&
+        data.keys().hasAll(['ownerId', 'customItems', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        data.customItems is list &&
+        data.customItems.size() <= 500;
+    }
+
+    function isValidPreferencesSettings(data, userId) {
+      return data.keys().hasOnly(['ownerId', 'lastStoreId', 'crestSrc', 'customStores', 'createdAt', 'updatedAt']) &&
+        data.keys().hasAll(['ownerId', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        isOptionalStr(data, 'lastStoreId', 128) &&
+        isOptionalStr(data, 'crestSrc', 750000) &&
+        (
+          !('customStores' in data) || (
+            data.customStores is list &&
+            data.customStores.size() <= 100 &&
+            (data.customStores.size() == 0 || (
+              data.customStores[0] is map &&
+              data.customStores[0].keys().hasAll(['id', 'name']) &&
+              data.customStores[0].keys().hasOnly(['id', 'name', 'addr', 'osCode'])
+            ))
+          )
+        );
+    }
+
+    function isValidMediaAsset(data, userId, mediaId) {
+      return data.keys().hasOnly([
+          'ownerId', 'mediaId', 'mimeType', 'dataUrl', 'byteLength', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'ownerId', 'mediaId', 'mimeType', 'dataUrl', 'byteLength', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.mediaId == mediaId &&
+        isValidId(mediaId) &&
+        data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
+        data.dataUrl is string &&
+        data.dataUrl.size() >= 12 &&
+        data.dataUrl.size() <= 750000 &&
+        data.dataUrl[0:11] == 'data:image/' &&
+        data.byteLength is int &&
+        data.byteLength >= 0 &&
+        data.byteLength <= 750000;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidUserProfile(request.resource.data, userId) &&
+        isValidCreatedTimestamps(request.resource.data) &&
+        (request.resource.data.role == 'technician' || isAdmin());
+
+      allow update: if isValidId(userId) &&
+        isVerifiedUser() &&
+        (isOwner(userId) || isAdmin()) &&
+        isValidUserProfile(request.resource.data, userId) &&
+        isValidUpdatedTimestamps(request.resource.data) &&
+        areImmutableUnchanged(['uid', 'createdAt']) &&
+        (areImmutableUnchanged(['role']) || isAdmin());
+
+      allow delete: if isAdmin();
+
+      match /stores/{storeId} {
+        allow get, list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isValidId(userId) &&
+          isVerifiedUser() &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidStoreWorkspace(request.resource.data, userId, storeId) &&
+          isValidCreatedTimestamps(request.resource.data);
+
+        allow update: if isValidId(userId) &&
+          isVerifiedUser() &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidStoreWorkspace(request.resource.data, userId, storeId) &&
+          isValidUpdatedTimestamps(request.resource.data) &&
+          isImmutableOrBackfilled('ownerId') &&
+          isImmutableOrBackfilled('storeId') &&
+          (
+            isImmutableOrBackfilled('createdAt') &&
+            (('createdAt' in resource.data) || (request.resource.data.createdAt is timestamp && request.resource.data.createdAt == request.time))
+          );
+
+        allow delete: if isValidId(userId) &&
+          isVerifiedUser() &&
+          (isOwner(userId) || isAdmin());
+      }
+
+      match /completedStores/{storeId} {
+        allow get, list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isValidId(userId) &&
+          isVerifiedUser() &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidCompletedStore(request.resource.data, userId, storeId) &&
+          isValidCreatedTimestamps(request.resource.data);
+
+        allow update: if isValidId(userId) &&
+          isVerifiedUser() &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidCompletedStore(request.resource.data, userId, storeId) &&
+          isValidUpdatedTimestamps(request.resource.data) &&
+          areImmutableUnchanged(['ownerId', 'storeId', 'createdAt']);
+
+        allow delete: if isValidId(userId) &&
+          isVerifiedUser() &&
+          (isOwner(userId) || isAdmin());
+      }
+
+      match /settings/{settingId} {
+        allow get, list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isValidId(userId) &&
+          isVerifiedUser() &&
+          (isOwner(userId) || isAdmin()) &&
+          (
+            (settingId == 'catalog' && isValidCatalogSettings(request.resource.data, userId)) ||
+            (settingId == 'preferences' && isValidPreferencesSettings(request.resource.data, userId))
+          ) &&
+          isValidCreatedTimestamps(request.resource.data);
+
+        allow update: if isValidId(userId) &&
+          isVerifiedUser() &&
+          (isOwner(userId) || isAdmin()) &&
+          (
+            (settingId == 'catalog' && isValidCatalogSettings(request.resource.data, userId)) ||
+            (settingId == 'preferences' && isValidPreferencesSettings(request.resource.data, userId))
+          ) &&
+          isValidUpdatedTimestamps(request.resource.data) &&
+          areImmutableUnchanged(['ownerId', 'createdAt']);
+
+        allow delete: if isValidId(userId) &&
+          isVerifiedUser() &&
+          (isOwner(userId) || isAdmin());
+      }
+
+      match /media/{mediaId} {
+        allow get, list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isValidId(userId) &&
+          isValidId(mediaId) &&
+          isVerifiedUser() &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidMediaAsset(request.resource.data, userId, mediaId) &&
+          isValidCreatedTimestamps(request.resource.data);
+
+        allow update: if isValidId(userId) &&
+          isValidId(mediaId) &&
+          isVerifiedUser() &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidMediaAsset(request.resource.data, userId, mediaId) &&
+          isValidUpdatedTimestamps(request.resource.data) &&
+          areImmutableUnchanged(['ownerId', 'mediaId', 'createdAt']);
+
+        allow delete: if isValidId(userId) &&
+          isVerifiedUser() &&
+          (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

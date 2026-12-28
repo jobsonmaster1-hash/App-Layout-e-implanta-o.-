@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><!-- FIX 1: viewport mobile -->
+<title>Adonai Studio v7.1 – Edição Máxima &amp; Mosaico Master</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Roboto,Arial,sans-serif;}
+body{background:#0f172a;color:#fff;min-height:100vh;display:flex;flex-direction:column;}
+.toast{position:fixed;bottom:14px;right:14px;z-index:2000;background:#0e223d;color:#ffd400;border:2px solid #ffd400;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:800;display:none;}
+.studio-bar{background:#0e223d;border-bottom:3px solid #ffd400;padding:7px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;position:sticky;top:0;z-index:300;}
+.bar-group{display:flex;flex-wrap:wrap;align-items:center;gap:5px;}
+.bar-lbl{font-size:10.5px;font-weight:800;color:#ffd400;text-transform:uppercase;}
+select,input[type="text"],input[type="date"],input[type="number"]{background:#1e293b;color:#fff;border:1.5px solid #475569;border-radius:6px;padding:4px 7px;font-size:11.5px;font-weight:600;}
+.btn{background:#1e3a5f;color:#fff;border:1.5px solid #476b99;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;}
+.btn:hover{filter:brightness(1.12);}
+.btn-pa{background:#0284c7;border-color:#bae6fd;}.btn-pa.active{background:#0369a1;border-color:#ffd400;box-shadow:0 0 0 2px #ffd400;}
+.btn-pb{background:#991b1b;border-color:#fca5a5;}.btn-pb.active{background:#dc2626;border-color:#ffd400;box-shadow:0 0 0 2px #ffd400;}
+.btn-bov{background:#b91c1c;border-color:#fca5a5;}.btn-bov.active{background:#dc2626;border-color:#ffd400;box-shadow:0 0 0 2px #ffd400;}
+.btn-sui{background:#be185d;border-color:#f9a8d4;}.btn-sui.active{background:#ec4899;border-color:#ffd400;box-shadow:0 0 0 2px #ffd400;}
+.btn-ave{background:#ca8a04;border-color:#fef08a;color:#0e223d;}.btn-ave.active{background:#facc15;border-color:#fff;color:#0e223d;box-shadow:0 0 0 2px #fff;}
+.btn.active-std{background:#2563eb;border-color:#ffd400;}.btn-gold{background:#ffd400;color:#0e223d;border-color:#fff;font-weight:900;}
+.btn-green{background:#0f766e;border-color:#5eead4;}.btn-warn{background:#92400e;border-color:#fbbf24;}.btn-red{background:#991b1b;border-color:#fca5a5;}
+.btn-save{background:#16a34a;border-color:#bbf7d0;color:#fff;font-weight:900;}
+.btn-master{background:#7c3aed;border-color:#ddd6fe;color:#fff;}.btn-master.active-std{background:#6d28d9;border-color:#ffd400;box-shadow:0 0 0 2px #ffd400;}
+.sub-bar{background:#172554;padding:5px 12px;border-bottom:1px solid #334155;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;}
+.info-pill{font-size:10.5px;background:rgba(255,255,255,.1);padding:3px 9px;border-radius:5px;color:#e2e8f0;font-weight:700;}
+.save-pill{font-size:10.5px;background:#14532d;color:#bbf7d0;padding:3px 9px;border-radius:5px;font-weight:800;border:1px solid #22c55e;}
+.main-stage{flex:1;padding:12px;display:flex;flex-direction:column;align-items:center;gap:16px;overflow:auto;}
+.sheet-wrap{position:relative;transform-origin:top left;}
+.slide{width:1485px;height:1050px;border-radius:10px;overflow:hidden;box-shadow:0 18px 45px rgba(0,0,0,.5);display:flex;flex-direction:column;justify-content:space-between;padding:10px 13px;transform-origin:top left;position:relative;}
+.theme-bov{background:linear-gradient(135deg,#d80018 0%,#b50012 55%,#8f000e 100%);}
+.theme-pa{background:linear-gradient(135deg,#0e223d 0%,#172554 55%,#0f172a 100%);}
+.theme-sui{background:linear-gradient(135deg,#db2777 0%,#be185d 55%,#831843 100%);}
+.theme-ave{background:linear-gradient(135deg,#eab308 0%,#ca8a04 60%,#a16207 100%);}
+.theme-ave .header,.theme-ave .footer-note,.theme-ave .brand,.theme-ave .title-box h1{color:#0e223d;text-shadow:none;}
+.theme-ave .title-box small{color:#1e293b;}.theme-ave .header{border-bottom-color:#0e223d;}
+.slide.mode-16x9{width:1600px;height:900px;padding:8px 12px;}.slide.mode-16x9 .top-section{height:224px;}
+.header{display:flex;align-items:center;justify-content:space-between;padding:2px 6px 5px;border-bottom:4px solid #ffd400;height:54px;}
+.brand{display:flex;align-items:center;gap:9px;color:#fff;}
+.crest{width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid #0e223d;display:flex;align-items:center;justify-content:center;color:#0e223d;font-weight:900;font-size:9px;text-align:center;line-height:1.05;overflow:hidden;}
+.crest img{width:100%;height:100%;object-fit:cover;display:none;}
+.brand-text strong{display:block;font-size:21px;letter-spacing:2px;font-weight:900;}.brand-text span{display:block;font-size:8.5px;font-style:italic;font-weight:700;}
+.title-box{text-align:center;}.title-box h1{font-size:21px;font-weight:900;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.28);}
+.title-box small{display:block;font-size:10px;color:#ffd400;font-weight:700;}
+.badge-impl{background:#0e223d;color:#fff;padding:5px 12px;border-radius:20px;font-size:10px;font-weight:800;border:2px solid #fff;text-transform:uppercase;}
+.top-section{display:grid;grid-template-columns:1.05fr 1fr;gap:10px;height:260px;}
+.card{background:#fff;border-radius:11px;padding:7px 9px;box-shadow:0 6px 16px rgba(0,0,0,.22);border:2px solid #0e223d;height:100%;}
+.photo-card{display:flex;flex-direction:column;gap:4px;}
+.photo-frame{flex:1;border-radius:8px;border:2px dashed #0e223d;background:linear-gradient(180deg,#eef2f7 0%,#dde4ee 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#0e223d;text-align:center;overflow:hidden;position:relative;user-select:none;}
+.photo-frame.draggable{cursor:grab;}.photo-frame.draggable:active{cursor:grabbing;}.photo-frame.locked{border-style:solid;border-color:#16a34a;cursor:default;}
+.photo-frame img{max-width:none;max-height:none;width:100%;height:100%;object-fit:cover;display:none;transform-origin:center center;pointer-events:none;}
+.lock-pill{position:absolute;top:5px;right:5px;background:#16a34a;color:#fff;font-size:9px;font-weight:800;padding:2px 7px;border-radius:10px;display:none;}
+.photo-frame.locked .lock-pill{display:block;}
+.photo-tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:3px 5px;color:#0e223d;font-size:9.5px;font-weight:800;}
+.pt-btn{background:#0e223d;color:#fff;border:none;border-radius:4px;padding:3px 6px;font-size:9px;font-weight:800;cursor:pointer;}
+.pt-btn.locked-on{background:#16a34a;}.pt-range{width:50px;accent-color:#d50017;cursor:pointer;}
+.photo-caption{display:flex;justify-content:space-between;font-size:9px;font-weight:700;color:#0e223d;}
+.right-card{display:flex;flex-direction:column;justify-content:space-between;gap:4px;}
+.section-label{font-size:11px;font-weight:800;color:#0e223d;display:flex;align-items:center;gap:5px;}
+.section-label::before{content:"✓";color:#d50017;font-weight:900;}
+.churrasco-table{width:100%;border-collapse:collapse;font-size:9px;}
+.churrasco-table th{background:#0e223d;color:#fff;padding:3px 5px;text-align:left;font-size:8.6px;}
+.churrasco-table td{border:1px solid #cbd5e1;padding:2.5px 5px;font-weight:700;color:#0f172a;}
+.churrasco-table tr:nth-child(even) td{background:#f8fafc;}
+.rules-strip{background:#0e223d;color:#fff;border-radius:6px;padding:4px 8px;display:flex;justify-content:space-between;font-size:9px;font-weight:700;}
+.rules-strip span b{color:#ffd400;}
+.grid-card{background:#fff;border-radius:11px;padding:6px 8px;border:2px solid #0e223d;flex:1;display:flex;flex-direction:column;justify-content:space-between;min-height:0;}
+.board-edit-bar{display:flex;justify-content:space-between;align-items:center;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:3px 8px;margin-bottom:4px;color:#0e223d;font-size:10px;font-weight:800;}
+.dyn-row{display:grid;gap:2px;margin-bottom:2.5px;flex:1;min-height:0;}.dyn-row.hdr-row{flex:0 0 auto;margin-bottom:3px;}
+.col-hdr{border-radius:4px;padding:3px 2px;text-align:center;color:#fff;font-size:7.6px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;border:1px solid rgba(0,0,0,.2);}
+.col-hdr:hover{box-shadow:0 0 0 2px #ffd400;}.col-hdr small{font-size:6.6px;opacity:.92;font-weight:700;}
+.shelf-label{background:#0e223d;color:#fff;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:7.6px;font-weight:800;text-align:center;line-height:1.1;cursor:pointer;}
+.shelf-label span{color:#ffd400;font-size:6.6px;}.shelf-label.base-lbl{background:#7f1d1d;}
+.cell{border:1.4px solid #0e223d;border-radius:4px;display:flex;flex-direction:column;justify-content:space-between;background:#fff;overflow:hidden;cursor:pointer;min-height:0;}
+.cell:hover{transform:translateY(-1px);box-shadow:0 0 0 2px #ffd400;z-index:5;}.cell.alert{border-color:#d97706;background:#fffbeb;}
+.cell-body{padding:2px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:2px;}
+.cut-name{font-size:7.6px;font-weight:800;color:#0f172a;line-height:1.05;text-transform:uppercase;word-break:break-word;}
+.cut-code{background:#0e223d;color:#fff;font-size:7.8px;font-weight:800;padding:1px 4px;border-radius:3px;}.cell.alert .cut-code{background:#d97706;}
+.tray-bar{background:#cbd5e1;color:#0e223d;font-size:7.4px;font-weight:900;text-align:center;padding:1.5px 0;border-top:1px solid #94a3b8;}
+.tray-bar.vac{background:#e2e8f0;color:#7f1d1d;}.tray-bar.kit{background:#fef08a;color:#713f12;}.tray-bar.b2{background:#fee2e2;color:#991b1b;}
+.tray-bar.b3{background:#dbeafe;color:#1e3a8a;}.tray-bar.b4{background:#e0e7ff;color:#312e81;}.tray-bar.pct{background:#dcfce7;color:#166534;}
+.tray-bar.atm{background:#111827;color:#ffd400;}.tray-bar.ama{background:#fef08a;color:#0e223d;}
+/* NOVO 10: legenda de cores */
+.tray-legend{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:7px;font-weight:800;color:#0e223d;padding:2px 4px;border-top:1px solid #cbd5e1;margin-top:2px;}
+.tray-legend i{display:inline-block;width:9px;height:9px;border:1.4px solid #0e223d;border-radius:2px;margin-right:3px;vertical-align:-1px;}
+.footer-note{display:flex;justify-content:space-between;color:#fff;font-size:9.2px;font-weight:700;padding:2px 4px 0;}
+
+/* TAMANHO MASTER — MOSAICO */
+.mosaic-overlay{position:absolute;inset:0;pointer-events:none;z-index:50;display:grid;}
+.mosaic-overlay-cell{border:2.5px dashed #ffd400;background:rgba(124,58,237,0.06);display:flex;align-items:flex-start;justify-content:flex-start;padding:8px;}
+.mosaic-overlay-cell span{background:#6d28d9;color:#ffd400;border:2px solid #ffd400;padding:4px 10px;border-radius:6px;font-size:13px;font-weight:900;box-shadow:0 3px 10px rgba(0,0,0,.45);}
+.mosaic-sheets-preview{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;width:100%;}
+.mosaic-tile{position:relative;overflow:hidden;background:#fff;border:1px dashed #64748b;box-shadow:0 10px 25px rgba(0,0,0,.45);}
+.mosaic-tile-badge{position:absolute;bottom:4px;right:6px;z-index:80;background:rgba(14,34,61,.9);color:#ffd400;border:1px solid #ffd400;padding:2px 7px;border-radius:4px;font-size:9px;font-weight:900;}
+.mosaic-print-only{display:none;}
+
+.os-container{width:100%;max-width:1200px;background:#fff;color:#0f172a;border-radius:10px;border:3px solid #0e223d;overflow:hidden;}
+.os-header{background:linear-gradient(135deg,#d80018,#9b0010);color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #ffd400;}
+.os-header h2{font-size:18px;font-weight:900;}.os-header p{font-size:11px;color:#fef08a;font-weight:700;}
+.os-controls{background:#f1f5f9;padding:9px 14px;border-bottom:2px solid #cbd5e1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;}
+.os-summary-bar{background:#0e223d;color:#fff;padding:7px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;font-weight:800;}
+.os-sum-pill{background:rgba(255,255,255,.12);padding:2px 8px;border-radius:4px;}.os-sum-pill b{color:#ffd400;}
+.os-meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 14px;background:#f8fafc;border-bottom:2px solid #0e223d;}
+.os-field label{display:block;font-size:9.5px;font-weight:800;color:#0e223d;text-transform:uppercase;margin-bottom:2px;}
+.os-field input,.os-field select{width:100%;background:#fff;color:#0f172a;border:1.5px solid #94a3b8;padding:4px 6px;font-size:11px;font-weight:700;}
+.os-table-wrap{padding:10px 14px;}.os-table{width:100%;border-collapse:collapse;font-size:10.8px;}.os-table thead{display:table-header-group;}.os-table tr{break-inside:avoid;}
+.os-table th{background:#0e223d;color:#fff;padding:5px;text-align:left;font-size:9.5px;text-transform:uppercase;}.os-table td{border:1px solid #cbd5e1;padding:3.5px 5px;}
+.os-table input,.os-table select{background:#fff;color:#0f172a;border:1px solid #cbd5e1;padding:2px 4px;font-size:10.5px;width:100%;}
+.tray-badge{display:inline-block;padding:2px 6px;border-radius:4px;font-size:9.5px;font-weight:900;background:#e2e8f0;color:#0e223d;}
+.tray-badge.B-2{background:#fee2e2;color:#991b1b;}.tray-badge.B-3{background:#dbeafe;color:#1e3a8a;}.tray-badge.B-4{background:#e0e7ff;color:#312e81;}
+.tray-badge.VÁC{background:#fef3c7;color:#92400e;}.tray-badge.KIT{background:#fef08a;color:#713f12;}.tray-badge.PCT{background:#dcfce7;color:#166534;}.tray-badge.ATM{background:#111827;color:#ffd400;}
+.os-footer{padding:10px 14px 14px;background:#f8fafc;border-top:2px solid #0e223d;display:flex;flex-direction:column;gap:10px;break-inside:avoid;}
+.os-checks{display:flex;flex-wrap:wrap;gap:12px;font-size:10.5px;font-weight:800;color:#0e223d;}
+.os-signs{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:8px;}
+.sign-box{border-top:1.5px solid #0e223d;padding-top:4px;text-align:center;font-size:10.5px;font-weight:800;color:#0e223d;}.sign-box small{display:block;font-weight:600;color:#475569;font-size:9px;}
+.cat-container{width:100%;max-width:1150px;background:#fff;color:#0f172a;border-radius:10px;border:3px solid #0e223d;padding:14px;}
+.cat-table{width:100%;border-collapse:collapse;font-size:11.5px;}.cat-table th{background:#0e223d;color:#fff;padding:6px;text-align:left;}.cat-table td{border-bottom:1px solid #e2e8f0;padding:5px 6px;font-weight:600;}
+/* NOVO 11: modo acougueiro */
+.list-sheet{background:#fff;color:#0f172a;padding:16px 20px;border-radius:10px;border:3px solid #0e223d;max-width:1000px;width:100%;}
+.list-hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0e223d;padding-bottom:8px;margin-bottom:10px;font-size:14px;}
+.list-hdr strong{font-size:20px;color:#0e223d;}
+.list-shelf{margin-bottom:12px;border-left:6px solid #d50017;padding-left:10px;break-inside:avoid;}
+.list-shelf-title{font-size:14px;font-weight:900;color:#0e223d;margin-bottom:4px;}
+.list-line{display:grid;grid-template-columns:75px 1fr 90px 60px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dotted #cbd5e1;font-size:14px;font-weight:700;}
+.list-front{font-size:12px;font-weight:900;color:#0e223d;}
+.list-code{font-family:monospace;font-size:13px;font-weight:900;background:#0e223d;color:#ffd400;padding:2px 6px;border-radius:4px;text-align:center;}
+.list-tray{font-size:10px;padding:2px 8px;border-radius:6px;text-align:center;font-weight:900;}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.78);z-index:999;display:none;align-items:center;justify-content:center;padding:16px;}.modal-backdrop.open{display:flex;}
+.modal{background:#fff;color:#0f172a;width:100%;max-width:520px;border-radius:12px;border:3px solid #0e223d;overflow:hidden;}
+.modal-hdr{background:#0e223d;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;}
+.modal-body{padding:12px 14px;display:flex;flex-direction:column;gap:8px;}.modal-body label{font-size:10.5px;font-weight:800;color:#0e223d;display:block;margin-bottom:2px;}
+.modal-body input,.modal-body select{width:100%;background:#fff;color:#0f172a;border:1.5px solid #94a3b8;padding:6px 8px;font-size:12.5px;}
+.auto-tag{background:#dcfce7;color:#166534;border:1px solid #86efac;padding:5px 8px;border-radius:6px;font-size:11px;font-weight:800;}
+.suggest-list{max-height:140px;overflow-y:auto;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;}
+.suggest-item{padding:5px 9px;border-bottom:1px solid #e2e8f0;cursor:pointer;display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;}.suggest-item:hover{background:#dbeafe;}
+.modal-ftr{padding:9px 14px;background:#f1f5f9;display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;border-top:1px solid #cbd5e1;}
+@media print{
+  /* FIX 4: print-color-adjust global */
+  *, *::before, *::after{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+  .studio-bar,.sub-bar,.os-controls,.photo-tools,.board-edit-bar,.no-print,.toast,.lock-pill,.mosaic-overlay{display:none!important;}
+  body{background:#fff!important;display:block!important;min-height:0!important;}
+  .main-stage{padding:0!important;margin:0!important;display:block!important;overflow:visible!important;}
+  .sheet-wrap{display:flex!important;justify-content:center!important;align-items:center!important;margin:0 auto!important;overflow:hidden!important;}
+  .sheet-wrap.print-hide-master{display:none!important;}
+  .mosaic-print-only{display:block!important;}
+  .mosaic-sheets-preview{display:block!important;}
+  .mosaic-tile{box-shadow:none!important;margin:0 auto!important;page-break-after:always;break-after:page;}
+  .mosaic-tile:last-child{page-break-after:auto!important;break-after:auto!important;}
+  .slide{box-shadow:none!important;border-radius:0!important;flex-shrink:0!important;transform-origin:center center!important;}
+  .mosaic-tile .slide{transform-origin:top left!important;}
+  .os-container{max-width:100%!important;box-shadow:none!important;border:2px solid #0e223d!important;}
+  .list-sheet{border:none!important;padding:8mm!important;max-width:100%!important;}
+}
+</style>
+<style id="dynamic-page-style">@page{size:A4 landscape;margin:4mm;}</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<div class="studio-bar">
+  <div class="bar-group">
+    <span class="bar-lbl">🏪 LOJA:</span>
+    <select id="store-select" onchange="changeStore(this.value)"></select>
+    <button class="btn btn-pa" id="tab-pa" onclick="switchSection('pa',this)">📏 Prancha A • P1–P14 (7m)</button>
+    <button class="btn btn-pb active" id="tab-pb" onclick="switchSection('pb',this)">🥩 Prancha B • P15–P20 (15+5 ATM)</button>
+    <button class="btn btn-bov" id="tab-bov" onclick="switchSection('bov',this)">🔴 Bifeira 18 Cols</button>
+    <button class="btn btn-sui" id="tab-sui" onclick="switchSection('sui',this)">🩷 Suínos</button>
+    <button class="btn btn-ave" id="tab-ave" onclick="switchSection('ave',this)">🟡 Aves</button>
+    <button class="btn" id="tab-os" onclick="switchSection('os',this)">📋 Ordem de Serviço</button>
+    <button class="btn" id="tab-cat" onclick="switchSection('cat',this)">📚 Catálogo</button>
+    <!-- NOVO 11: aba modo acougueiro -->
+    <button class="btn btn-gold" id="tab-list" onclick="switchSection('list',this)">📝 Modo Açougueiro</button>
+  </div>
+  <div class="bar-group">
+    <!-- Botão explícito de Salvar -->
+    <button class="btn btn-save" onclick="saveAllNow()">💾 Salvar</button>
+    <span class="save-pill" id="save-status">💾 Pronto</span>
+    <!-- NOVO 12: etiquetas de porta -->
+    <button class="btn btn-gold" onclick="printDoorLabels()">🏷️ Etiquetas de Porta</button>
+    <!-- FIX 9: botao validar codigos -->
+    <button class="btn btn-warn" onclick="validateCodes()">🔎 Validar códigos</button>
+    <button class="btn" onclick="exportBackup()">📤 Exportar</button>
+    <label class="btn">📥 Importar<input type="file" accept=".json" hidden onchange="importBackup(event)"></label>
+    <!-- NOVO 13: smartPrint -->
+    <button class="btn btn-gold" onclick="smartPrint()">🖨️ Imprimir / PDF</button>
+  </div>
+</div>
+
+<div class="sub-bar">
+  <div class="bar-group" id="format-tools">
+    <span class="bar-lbl">📐 TAMANHO / FORMATO:</span>
+    <button class="btn active-std" onclick="setFormat('a4',this)">A4 Perfeito</button>
+    <button class="btn" onclick="setFormat('a3',this)">A3 (Mural)</button>
+    <button class="btn" onclick="setFormat('a2',this)">A2 (Cartaz)</button>
+    <button class="btn" onclick="setFormat('a1',this)">A1 (Painel)</button>
+    <button class="btn" onclick="setFormat('16x9',this)">16:9 (TV)</button>
+    <button class="btn btn-master" onclick="setFormat('master',this)">🧩 Master (Mosaico A4)</button>
+    <select id="mosaic-grid-sel" style="display:none;background:#4c1d95;border-color:#ffd400;" onchange="changeMosaicGrid(this.value)">
+      <option value="2">2×2 (4 folhas A4 • ~56×40 cm)</option>
+      <option value="3">3×3 (9 folhas A4 • ~84×59 cm)</option>
+      <option value="4">4×4 (16 folhas A4 • ~112×79 cm)</option>
+    </select>
+    <button class="btn btn-master" id="btn-mosaic-preview" style="display:none;" onclick="toggleMosaicPreview()">👁️ Ver Folhas Separadas</button>
+    <span class="info-pill" id="format-info">A4 Paisagem • 297 × 210 mm</span>
+  </div>
+  <div class="bar-group">
+    <div class="bar-group" id="quick-struct-tools">
+      <button class="btn btn-green" onclick="addColumnEnd(currentSection)">➕ Coluna</button>
+      <button class="btn btn-red" onclick="removeLastCol(currentSection)">➖ Coluna</button>
+      <button class="btn btn-green" onclick="addRowEnd(currentSection)">➕ Prat.</button>
+      <button class="btn btn-warn" onclick="removeLastRow(currentSection)">➖ Prat.</button>
+    </div>
+    <label class="btn btn-green">🦁 Brasão<input type="file" accept="image/*" hidden onchange="loadCrest(event)"></label>
+  </div>
+</div>
+
+<main class="main-stage" id="stage"></main>
+
+<div class="modal-backdrop" id="edit-modal">
+  <div class="modal">
+    <div class="modal-hdr"><h3 id="modal-title">Editar Corte</h3><button class="btn" onclick="closeModal()">✖</button></div>
+    <div class="modal-body">
+      <div><label>🔎 Buscar Código ou Produto:</label><input type="text" id="m-search" oninput="filterSuggestions()"></div>
+      <div class="suggest-list" id="m-suggest"></div>
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;"><div><label>Código:</label><input type="text" id="m-code" oninput="onCodeManual()"></div><div><label>Nome:</label><input type="text" id="m-name" oninput="onNameTyping()"></div></div>
+      <div class="auto-tag" id="m-auto-msg">✨ Detecção automática ativa.</div>
+      <div><label>Embalagem:</label><select id="m-tray"><option>B-2</option><option>B-3</option><option>B-4</option><option>ATM</option><option>VÁC</option><option>PCT</option><option>KIT</option></select></div>
+    </div>
+    <div class="modal-ftr"><button class="btn btn-green" onclick="fillWholeCol()">⬇️ Preencher Coluna</button><button class="btn btn-warn" onclick="clearCell()">🗑️ Limpar</button><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-gold" onclick="saveModalCell()">✅ Aplicar</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="col-modal">
+  <div class="modal">
+    <div class="modal-hdr"><h3 id="col-modal-title">Editar Coluna / Frente</h3><button class="btn" onclick="closeColModal()">✖</button></div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;"><div><label>Título da Coluna:</label><input type="text" id="cm-label"></div><div><label>Largura (cm):</label><input type="number" id="cm-cm" value="50"></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div><label>Subtítulo / Frente:</label><input type="text" id="cm-sub"></div><div><label>Cor do Setor:</label><select id="cm-color"><option value="#111827">⬛ ATM / Moída</option><option value="#991b1b">🟥 Cortes Nobres / Vácuo</option><option value="#0e223d">🟦 Bifeira / Brancas</option><option value="#1e3a8a">🔵 Especiais B-4</option><option value="#b45309">🟧 Pão de Alho</option><option value="#be185d">🩷 Queijo / Suínos</option><option value="#0369a1">🐟 Peixes</option><option value="#ca8a04">🟡 Aves</option></select></div></div>
+    </div>
+    <div class="modal-ftr"><button class="btn" onclick="moveCol(-1)">⬅ Esq.</button><button class="btn" onclick="moveCol(1)">➡ Dir.</button><button class="btn btn-green" onclick="insertColHere(0)">➕⬅ Esq.</button><button class="btn btn-green" onclick="insertColHere(1)">➕➡ Dir.</button><button class="btn" onclick="duplicateColHere()">📑 Duplicar</button><button class="btn btn-red" onclick="deleteColHere()">🗑️ Excluir</button><button class="btn btn-gold" onclick="saveColModal()">✅ Salvar</button></div>
+  </div>
+</div>
+
+<script>
+// FIX 5: escape HTML
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const memDB={};
+function safeGet(k){try{return window.localStorage?window.localStorage.getItem(k):(memDB[k]||null);}catch(e){return memDB[k]||null;}}
+function safeSet(k,v){memDB[k]=v;try{if(window.localStorage)window.localStorage.setItem(k,v);}catch(e){}}
+function showToast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";clearTimeout(window._tt);window._tt=setTimeout(()=>t.style.display="none",2500);}
+
+const STORES=[
+  {id:"cachamorra",name:"Adonai Supermercados Cachamorra",addr:"Estr. da Cachamorra, 1677 - Campo Grande, Rio de Janeiro - RJ, 23040-151"},
+  {id:"inhoaiba",name:"Adonai Supermercados Inhoaíba",addr:"Estr. de Inhoaíba, 32 - Inhoaíba, Rio de Janeiro - RJ, 23063-010"},
+  {id:"iraja",name:"Adonai Supermercados Irajá",addr:"R. Cisplatina, 9 - 11 - Irajá, Rio de Janeiro - RJ, 21235-070"},
+  {id:"jardim_monteiro",name:"Adonai Supermercados Jardim Monteiro",addr:"Estr. do Mato Alto - Campo Grande, Rio de Janeiro - RJ, 23036-150"},
+  {id:"mendanha",name:"Adonai Supermercados Mendanha",addr:"Estr. do Mendanha, 4517 - Campo Grande, Rio de Janeiro - RJ, 23092-002"},
+  {id:"padre_miguel",name:"Adonai Supermercados Padre Miguel",addr:"Av. Brasil, 31180 - Padre Miguel, Rio de Janeiro - RJ, 21725-001"},
+  {id:"recreio",name:"Adonai Supermercados Recreio",addr:"Estrada Benvindo de Novaes, 100 - Recreio dos Bandeirantes, Rio de Janeiro - RJ, 22795-712"},
+  {id:"rio_sao_paulo",name:"Adonai Supermercados Rio São Paulo",addr:"Rua Major Solon Ribeiro, 20 - Campo Grande, Rio de Janeiro - RJ, 23082-220"},
+  {id:"santa_margarida",name:"Adonai Supermercados Santa Margarida",addr:"R. Marcorama, 2 - Cosmos, Rio de Janeiro - RJ, 23068-000"},
+  {id:"santissimo",name:"Adonai Supermercados Santíssimo",addr:"Estr. do Lameirão, 1300 - Santíssimo, Rio de Janeiro - RJ, 23092-032"},
+  {id:"vargem_grande",name:"Adonai Supermercados Vargem Grande",addr:"Estr. dos Bandeirantes, 24880 - Vargem Grande, Rio de Janeiro - RJ, 22783-117"},
+  {id:"vargem_pequena",name:"Adonai Supermercados Vargem Pequena",addr:"Estr. dos Bandeirantes, 20074 - Vargem Pequena, Rio de Janeiro - RJ, 22783-550"},
+  {id:"vila_nova",name:"Supermercado Adonai Vila Nova",addr:"Estr. Santa Maria, 695 - Campo Grande, Rio de Janeiro - RJ, 23071-160"}
+];
+
+// FIX 7: 3 itens Diversos no CAT_RAW
+const CAT_RAW="5479|Alcatra Extra Limpo|ATM|Bovinos;5478|Patinho Extra Limpo|ATM|Bovinos;5477|Medalhão Extra Limpo|ATM|Bovinos;5476|Strogonoff Extra Limpo|ATM|Bovinos;5474|Patinho Cubo E.L.|ATM|Bovinos;5473|Patinho Moído E.L.|ATM|Bovinos;5475|Acém Moído E.L.|ATM|Bovinos;3200|Coxão Mole Reserva|ATM|Bovinos;3205|Strog. Cx.Mole Res.|ATM|Bovinos;3161|Filé Mignon Reserva|ATM|Bovinos;5123|Bife Filé Mignon|B-3|Bovinos;5122|Medalhão Mignon|B-2|Bovinos;5121|Strogonoff Mignon|B-2|Bovinos;5087|Mignon Peça Traz|VÁC|Bovinos;259|Filé Mignon Peça|VÁC|Bovinos;2086|Filé Mignon PUL|VÁC|Bovinos;5112|Bife de Alcatra|B-3|Bovinos;5113|Baby Beef Alcatra|B-3|Bovinos;5114|Bombom Alcatra|B-4|Bovinos;5115|Medalhão Alcatra|B-2|Bovinos;5116|Strogonoff Alcatra|B-2|Bovinos;5117|Maminha Sanfonada|B-4|Bovinos;5118|Bife de Maminha|B-4|Bovinos;136|Alcatra Peça|VÁC|Bovinos;4317|Coração Alc. Maturatta|VÁC|Bovinos;5472|Coração Alc. PUL|VÁC|Bovinos;5207|Bombom PUL|VÁC|Bovinos;5206|Baby Beef PUL|VÁC|Bovinos;5199|Bombom Est. 92|VÁC|Bovinos;5196|Baby Beef Est. 92|VÁC|Bovinos;1957|Maminha Maturatta|VÁC|Bovinos;4828|Bife Contra Filé|B-3|Bovinos;5086|C.Filé Chuleta|B-3|Bovinos;5480|Contra Filé Grill|B-3|Bovinos;4829|Bife Ancho|B-3|Bovinos;4830|Bife Chorizo|B-3|Bovinos;5483|Bife de Tiras|B-3|Bovinos;5233|Bananinha C.Filé|B-2|Bovinos;152|Contra Filé Peça|VÁC|Bovinos;4318|Contra Filé Maturatta|VÁC|Bovinos;5500|C.Filé Chef Prem.|VÁC|Bovinos;799|C.Filé Entrecôte|VÁC|Bovinos;5209|Bife Ancho PUL|VÁC|Bovinos;5211|Chorizo PUL|VÁC|Bovinos;5198|Chorizo Est. 92|VÁC|Bovinos;5201|Entrecôte Est. 92|VÁC|Bovinos;4339|Ancho Maturatta|VÁC|Bovinos;805|Bife de Picanha|B-3|Bovinos;5083|Picanha Traz|VÁC|Bovinos;4343|Picanha Maturatta|VÁC|Bovinos;5204|Picanha Est. 92|VÁC|Bovinos;5205|Picanha PUL|VÁC|Bovinos;1062|Picanha Na Brasa|VÁC|Bovinos;5092|Bife Coxão Mole|B-3|Bovinos;5090|Bife Chã Light|B-3|Bovinos;5091|Bife Milanesa|B-3|Bovinos;5095|Strogonoff de Chã|B-2|Bovinos;5094|Strog. à Francesa|B-2|Bovinos;157|Cx.Mole Peça|VÁC|Bovinos;5594|Flat Beef Cx.Mole|B-4|Bovinos;5100|Bife de Patinho|B-3|Bovinos;5101|Duck Beef|B-3|Bovinos;5102|Flan Beef|B-4|Bovinos;5098|Moída Patinho Esp.|B-2|Bovinos;163|Patinho Peça|VÁC|Bovinos;5103|Bife Lagarto|B-3|Bovinos;5104|Bife p/ Rolê|B-2|Bovinos;5591|Stretto L.Plano|B-4|Bovinos;5593|Palha Lagarto|B-4|Bovinos;162|Lagarto Peça|VÁC|Bovinos;CRIAR*|Red Beef L.Plano|B-4|Bovinos;3212*|Bife Coxão Duro|B-3|Bovinos;5106|Bife de Panela|B-3|Bovinos;5107|Músculo 1ª|B-4|Bovinos;5136|Bife Borboleta|B-4|Bovinos;5137|Bife Paris|B-3|Bovinos;5146|Bife à Mineira|B-3|Bovinos;5128|Pá / Paleta|B-3|Bovinos;5139|Bola da Pá|B-2|Bovinos;5142|Peixinho Sanf.|B-4|Bovinos;5132|Acém / Jardineira|B-3|Bovinos;5133|Cubos Sopa|B-3|Bovinos;5134|Assado Campestre|B-4|Bovinos;5135|Moída Dianteiro|B-2|Bovinos;5141|Moída Pá|B-2|Bovinos;5138|Strog. Pá Diant.|B-2|Bovinos;5140|Carne Esp.Churras|B-3|Bovinos;5093|Brochete Traz|B-3|Bovinos;5096|Carne de Sol|B-2|Bovinos;5084|Ossobuco|B-3|Bovinos;5486|Rabada E.L.|B-3|Bovinos;165|Acém Peça|VÁC|Bovinos;175|Peito Peça|VÁC|Bovinos;173|Pá Peça|VÁC|Bovinos;161|Fraldinha Bov.|VÁC|Bovinos;270|Fraldinha Mat.|VÁC|Bovinos;5555|Fralda Est.92|VÁC|Bovinos;5208|Cupim PUL|VÁC|Bovinos;5200|Cupim Est.92|VÁC|Bovinos;1501|Cupim Bovino|VÁC|Bovinos;268|Cupim Maturatta|VÁC|Bovinos;3861|Costela Tiras|VÁC|Bovinos;5127|Costela Diant.|VÁC|Bovinos;3461|Capa de Filé|VÁC|Bovinos;651|Assado Tiras|B-3|Bovinos;3762|Prime Rib|VÁC|Bovinos;4555|Tomahawk Angus|VÁC|Bovinos;3142|Kit Churrasco Adonai|KIT|Bovinos;1329|Kit Churrasco c/Cerv|KIT|Bovinos;5217|Kit Heineken|KIT|Bovinos;5191|Kit Monarca|KIT|Bovinos;EAN*|Pão de Alho|PCT|Diversos;EAN*|Queijo Coalho|PCT|Diversos;EAN*|Peixes|PCT|Diversos;1|Costela Suína Brasa|VÁC|Suínos;2175|Costela Barbecue|VÁC|Suínos;674|Costela Sadia Cong.|PCT|Suínos;3904|Costela Seara Cong.|PCT|Suínos;2010|Pernil Temp. Sadia|VÁC|Suínos;5170|Pernil Seara Ervas|VÁC|Suínos;2205|Lombo Temp. Sadia|VÁC|Suínos;1956|Lombo Temp. Aurora|VÁC|Suínos;3905|Picanha Suína Seara|VÁC|Suínos;4717|Picanha Temp. Sadia|VÁC|Suínos;404|Copa Lombo Brasa|VÁC|Suínos;3929|Panceta Churrasco|VÁC|Suínos;3671|Barriga Temp. Brasa|VÁC|Suínos;4241|Toscana Sadia|PCT|Suínos;1395|Toscana Seara|PCT|Suínos;996|Toscana Aurora|PCT|Suínos;2939|Ling. Suína Sadia|PCT|Suínos;2208|Calabresa Sadia|PCT|Suínos;2827|Bacon Perdigão|VÁC|Suínos;2589|Bacon Sadia|VÁC|Suínos;2923|Bacon Seara|VÁC|Suínos;5278|Torresmo Aurora|PCT|Suínos;5152|Mignon Suíno Seara|VÁC|Suínos;4357|Panceta Ceratti|VÁC|Suínos;4998|Copa Lombo BDJ|B-3|Suínos;3326|Copa Bife Seara|B-3|Suínos;4718|Bisteca Sadia|B-3|Suínos;951|Carré Suíno BDJ|B-3|Suínos;600|Carré Copa Lombo|B-3|Suínos;1328|Costela Suína Fresca|B-4|Suínos;2334|Costela Suína BDJ|B-4|Suínos;2666|Lombo Suíno BDJ|B-4|Suínos;355|Lombo Fatiado|B-3|Suínos;87|Pernil Suíno BDJ|B-4|Suínos;634|Pernil Picado|B-2|Suínos;601|Paleta Suína BDJ|B-4|Suínos;604|Chã Suína BDJ|B-3|Suínos;610|Patinho Suíno BDJ|B-3|Suínos;615|Lagarto Suíno BDJ|B-4|Suínos;595|Moída Suína BDJ|B-2|Suínos;635|Músculo Suíno BDJ|B-4|Suínos;640|Ossobuco Suíno|B-3|Suínos;2667|Barriga Suína BDJ|B-3|Suínos;4785|Ling. Toscana BDJ|B-3|Suínos;5148|Ling. Caracol BDJ|B-3|Suínos;5232|Calabresa Sadia BDJ|B-3|Suínos;5231|Calabresa Perdigão|B-3|Suínos;4875|Toscana Aurora BDJ|B-3|Suínos;532|Frango Int. Sadia|PCT|Aves;5296|Frango Assa Fácil|PCT|Aves;751|Galeto Sadia|PCT|Aves;4782|Chester Assa Fácil|PCT|Aves;1851|Ave Supreme|PCT|Aves;994|Fiesta Seara|PCT|Aves;1945|Blesser Aurora|PCT|Aves;956|Peru Sadia|PCT|Aves;38555|Filé Peito Seara 1kg|PCT|Aves;229|Peito Frango Cong.|PCT|Aves;220|Coxa/Sob. Dorso|PCT|Aves;217|Asa Congelada|PCT|Aves;221|Drumet Cong.|PCT|Aves;1156|Tulipa Cong.|PCT|Aves;218|Coração Pct|PCT|Aves;2832|Ling. Frango Sadia|PCT|Aves;507|Ling. Frango Aurora|PCT|Aves;1617|Ling. Frango Seara|PCT|Aves;4920|Filé Peito Frango|B-3|Aves;391|Bife Filé Peito|B-3|Aves;4653|Peito Cortado BDJ|B-3|Aves;287|Milanesa Frango|B-3|Aves;5495|Strog. Frango Prem.|B-2|Aves;2127|Strogonoff Frango|B-2|Aves;2662|Frango Desfiado|B-2|Aves;219|Coxa c/ Sobrecoxa|B-4|Aves;3734|Coxa/Sob. s/ Osso|B-3|Aves;250|Sobrecoxa Frango|B-4|Aves;5499|Sobrecoxa Prem.|B-4|Aves;4877|Asa Frango BDJ|B-3|Aves;4389|Asa Recheada|B-4|Aves;4873|Drumet BDJ|B-3|Aves;4880|Coração Frango BDJ|B-2|Aves;572201|Coração Pif Paf 1kg|B-3|Aves;225|Frango Passarinho|B-4|Aves;1470|Churras. Fgo Palito|B-3|Aves;4780|Ling. Frango BDJ|B-3|Aves;4876|Ling. Aurora BDJ|B-3|Aves;2300|Ling. C.Vale BDJ|B-3|Aves;226|Moela Frango|B-2|Aves;261|Fígado Frango|B-2|Aves;144|Pé de Galinha|B-2|Aves";
+const BASE_CATALOG=CAT_RAW.split(";").map(x=>{const[c,n,t,p]=x.split("|");return{c,n,t,p};});
+
+function detectTrayByName(n){
+  const s=(n||"").toUpperCase();
+  if(/EXTRA LIMPO|RESERVA/.test(s))return"ATM";
+  if(/STROG|MEDALH|ROL[EÊ]|CUBO|MO[IÍ]D|BANANINHA|DESFIAD|CORA[CÇ][AÃ]O.*BDJ|MOELA|F[IÍ]GADO|P[EÉ] DE GALINHA|PERNIL PICADO/.test(s))return"B-2";
+  if(/KIT/.test(s))return"KIT";
+  if(/CONG|INTEIRO|ASSA F[AÁ]CIL|CHESTER|FIESTA|BLESSER|SUPREME|GALETO|PERU|1KG|TORRESMO|P[AÃ]O DE ALHO|COALHO|FRESCATTO|ALFRESCO/.test(s))return"PCT";
+  if(/PE[CÇ]A|PUL|MATURAT|EST[AÂ]NCIA|PRIME RIB|TOMAHAWK|ENTREC[OÔ]T|FRALD|CUPIM|CAPA|NA BRASA|CHEF PREM|BARBECUE|TEMP\.|CERATTI|BACON/.test(s))return"VÁC";
+  if(/BOMBOM|FLAT|FLAN|STRETTO|RED|PALHA|BORBOLETA|SANFONAD|ASSADO CAMPESTRE|M[UÚ]SCULO|MAMINHA|COSTELA SU[IÍ]NA.*BDJ|PERNIL.*BDJ|LOMBO SU[IÍ]NO BDJ|PALETA SU[IÍ]NA|COXA C\/ SOBRECOXA|SOBRECOXA|PASSARINHO|ASA RECHEADA/.test(s))return"B-4";
+  return"B-3";
+}
+function pg(t){return t.trim().split("\n").map(r=>r.split(";").map(c=>c.split("|")));}
+function mkCols(arr){return arr.map(([l,s,c,cm])=>({l,s,c,cm:cm||50}));}
+
+const DEF_BOARDS={
+  pa:{
+    title:"Prancha A • Portas 1–14 (Peixes, Apoio & Cortes Nobres)",badge:"7,00m • 14 Portas × 50cm",theme:"theme-pa",
+    cols:mkCols([
+      ["Alfresco","P1","#0369a1"],["Frescatto","P2","#0369a1"],
+      ["Pão Alho","P3","#b45309"],["Pão Alho","P4","#b45309"],["Pão Alho","P5","#b45309"],["Pão Alho","P6","#b45309"],
+      ["Regina","P7","#be185d"],["Godam/Quatá","P8","#be185d"],
+      ["Nobres PUL","P9","#991b1b"],["Nobres PUL","P10","#991b1b"],["Maturatta","P11","#991b1b"],["Estância 92","P12","#991b1b"],["Grill/Churr.","P13","#991b1b"],["Peças Trad.","P14","#991b1b"]
+    ]),
+    rows:[{n:"PRAT. 1",s:"TOPO"},{n:"PRAT. 2",s:"OLHOS"},{n:"PRAT. 3",s:"CINTURÃO"},{n:"PRAT. 4",s:"MÉDIA"},{n:"PRAT. 5",s:"INFERIOR"},{n:"BASE",s:"PESADOS",b:1}],
+    cells:pg(`Alfresco Emb.|EAN*|PCT;Frescatto Salmão|EAN*|PCT;Pão Alho Trad.|EAN*|PCT;Pão Alho Picante|EAN*|PCT;Pão Alho Ervas|EAN*|PCT;Pão Alho Bacon|EAN*|PCT;Coalho Regina|EAN*|PCT;Coalho Godam|EAN*|PCT;Picanha PUL|5205|VÁC;Filé Mignon PUL|2086|VÁC;Picanha Maturatta|4343|VÁC;Picanha Est. 92|5204|VÁC;Picanha Na Brasa|1062|VÁC;Filé Mignon Peça|259|VÁC
+Alfresco Filé|EAN*|PCT;Frescatto Posta|EAN*|PCT;Pão Alho Trad.|EAN*|PCT;Pão Alho Picante|EAN*|PCT;Pão Alho Ervas|EAN*|PCT;Pão Alho Bacon|EAN*|PCT;Coalho Regina|EAN*|PCT;Coalho Godam|EAN*|PCT;Bife Ancho PUL|5209|VÁC;Chorizo PUL Sel.|5211|VÁC;Ancho Maturatta|4339|VÁC;Chorizo Est. 92|5198|VÁC;C.Filé Chef Prem.|5500|VÁC;Contra Filé Peça|152|VÁC
+Alfresco Cam.|EAN*|PCT;Frescatto Tilápia|EAN*|PCT;Pão Alho Trad.|EAN*|PCT;Pão Alho Picante|EAN*|PCT;Pão Alho Ervas|EAN*|PCT;Pão Alho Esp.|EAN*|PCT;Regina Bordô|EAN*|PCT;Godam / Quatá|EAN*|PCT;Baby Beef PUL|5206|VÁC;Bombom PUL|5207|VÁC;C.Filé Maturatta|4318|VÁC;Entrecôte Est. 92|5201|VÁC;Prime Rib|3762|VÁC;Alcatra Bov. Peça|136|VÁC
+Alfresco Emp.|EAN*|PCT;Frescatto Merluza|EAN*|PCT;Pão Alho Trad.|EAN*|PCT;Pão Alho Alho|EAN*|PCT;Pão Alho Queijo|EAN*|PCT;Pão Alho Esp.|EAN*|PCT;Regina Bordô|EAN*|PCT;Godam / Quatá|EAN*|PCT;Coração Alc. PUL|5472|VÁC;Fraldinha Bovina|161|VÁC;Coração Maturatta|4317|VÁC;Bombom Est. 92|5199|VÁC;Tomahawk Angus|4555|VÁC;Coxão Mole Peça|157|VÁC
+Alfresco Kit|EAN*|PCT;Frescatto Peixes|EAN*|PCT;Pão Alho Trad.|EAN*|PCT;Pão Alho Alho|EAN*|PCT;Pão Alho Queijo|EAN*|PCT;Pão Alho Esp.|EAN*|PCT;Regina Pacote|EAN*|PCT;Quatá Palito|EAN*|PCT;Cupim Resf. PUL|5208|VÁC;Cupim Bovino|1501|VÁC;Fraldinha Maturatta|270|VÁC;Baby Beef Est. 92|5196|VÁC;Fralda Est. 92|5555|VÁC;Patinho Bov. Peça|163|VÁC
+Alfresco Base|EAN*|PCT;Frescatto Base|EAN*|PCT;Pão Alho Base|EAN*|PCT;Pão Alho Base|EAN*|PCT;Pão Alho Base|EAN*|PCT;Pão Alho Base|EAN*|PCT;Regina Base|EAN*|PCT;Quatá Base|EAN*|PCT;Costela Bov. Tiras|3861|VÁC;Costela Bov. Diant.|5127|VÁC;Cupim Maturatta|268|VÁC;Cupim Bolinha E.92|5200|VÁC;Capa de Filé|3461|VÁC;Acém / Peito Peça|165|VÁC`),
+    info:[["P1 – P2 (1,00 m)","Peixes Frescatto / Linha Alfresco","EAN*","PCT"],["P3 – P6 (2,00 m)","Pão de Alho (Blocagem por cor/sabor)","EAN*","PCT"],["P7 – P8 (1,00 m)","Queijo Coalho Regina, Godam & Quatá","EAN*","PCT"],["P9 – P12 (2,00 m)","Cortes Nobres PUL, Maturatta & Estância 92","5205 / 4343","VÁC"],["P13 – P14 (1,00 m)","Grill Especiais, Peças Tradicionais & Base Costela","5500 / 3861","VÁC"]]
+  },
+  pb:{
+    title:"Prancha B • Cortes Bovinos (15 + 5 ATM = 20 Frentes)",badge:"P15–P20 (3,00m) • 15+5 = 20 Frentes",theme:"theme-bov",
+    // FIX 6: pb.cols F1-F15=14cm, F16-F20=18cm (total 300cm = 3,00m)
+    cols:mkCols([
+      ["Bifeira","F1 (P15)","#0e223d",14],["Bifeira","F2 (P15)","#0e223d",14],["Bifeira","F3 (P15)","#0e223d",14],["Bifeira","F4 (P15)","#0e223d",14],
+      ["Bifeira","F5 (P16)","#0e223d",14],["Bifeira","F6 (P16)","#0e223d",14],["Bifeira","F7 (P16)","#0e223d",14],["Bifeira","F8 (P16)","#0e223d",14],
+      ["Esp. B-4","F9 (P17)","#1e3a8a",14],["Esp. B-4","F10 (P17)","#1e3a8a",14],["Esp. B-4","F11 (P17)","#1e3a8a",14],["Esp. B-4","F12 (P17)","#1e3a8a",14],
+      ["Práticos","F13 (P18)","#991b1b",14],["Práticos","F14 (P18)","#991b1b",14],["Práticos","F15 (P18)","#991b1b",14],
+      ["ATM / Moída","F16 (P19)","#111827",18],["ATM / Moída","F17 (P19)","#111827",18],["ATM / Moída","F18 (P19)","#111827",18],
+      ["ATM / Moída","F19 (P20)","#111827",18],["ATM / Moída","F20 (P20)","#111827",18]
+    ]),
+    rows:[{n:"PRAT. 1",s:"TOPO"},{n:"PRAT. 2",s:"OLHOS"},{n:"PRAT. 3",s:"CINTURÃO"},{n:"PRAT. 4",s:"MÉDIA"},{n:"PRAT. 5",s:"INFERIOR"},{n:"BASE",s:"VÁC/AMAR.",b:1}],
+    cells:pg(`Bife Mignon|5123|B-3;Bife Picanha|805|B-3;Bife Alcatra|5112|B-3;Bife C.Filé|4828|B-3;Bife Ancho|4829|B-3;Bife Cx.Mole|5092|B-3;Bife Patinho|5100|B-3;Bife Paris|5137|B-3;Bombom Alc.|5114|B-4;Palha Lagarto|5593|B-4;Stretto L.Pl|5591|B-4;Borboleta Pá|5136|B-4;Medalhão Alc.|5115|B-2;Medalhão Mig.|5122|B-2;Strog. Alc.|5116|B-2;Alcatra E.L.|5479|ATM;Mignon Res.|3161|ATM;Cx.Mole Res.|3200|ATM;Medalhão E.L.|5477|ATM;Patinho E.L.|5478|ATM
+Bife Mignon|5123|B-3;Bife Picanha|805|B-3;Bife Alcatra|5112|B-3;Bife C.Filé|4828|B-3;Bife Ancho|4829|B-3;Bife Cx.Mole|5092|B-3;Bife Patinho|5100|B-3;Bife Panela|5106|B-3;Bombom Alc.|5114|B-4;Palha Lagarto|5593|B-4;Stretto L.Pl|5591|B-4;Borboleta Pá|5136|B-4;Bife p/ Rolê|5104|B-2;Strog. Chã|5095|B-2;Strog. Alc.|5116|B-2;Pat.Moído E.L.|5473|ATM;Acém Moído E.L.|5475|ATM;Strog. E.L.|5476|ATM;Pat.Cubo E.L.|5474|ATM;Strog.Cx.M.Res|3205|ATM
+Baby Beef|5113|B-3;Bife Chorizo|4830|B-3;Bife Alcatra|5112|B-3;Bife C.Filé|4828|B-3;C.Filé Grill|5480|B-3;Bife Cx.Mole|5092|B-3;Duck Beef|5101|B-3;Bife Panela|5106|B-3;Flat Beef|5594|B-4;Flan Beef|5102|B-4;Red Beef*|CRIAR*|B-4;Borboleta Pá|5136|B-4;Carne de Sol|5096|B-2;Strog. Chã|5095|B-2;Strog. Mig.|5121|B-2;Moída Pat.Esp|5098|B-2;Moída Diant.|5135|B-2;Moída Pá|5141|B-2;Bife Alcatra|5112|B-3;Bife C.Filé|4828|B-3
+Bife Tiras|5483|B-3;Bife Chorizo|4830|B-3;Bife Lagarto|5103|B-3;Bife C.Filé|4828|B-3;C.Filé Grill|5480|B-3;Bife Light|5090|B-3;Bife Cx.Duro|3212*|B-3;Bife Milanesa|5091|B-3;Flat Beef|5594|B-4;Flan Beef|5102|B-4;Red Beef*|CRIAR*|B-4;Maminha Sanf.|5117|B-4;Bola da Pá|5139|B-2;Strog. Franc.|5094|B-2;Strog. Pá|5138|B-2;Moída Pat.Esp|5098|B-2;Moída Diant.|5135|B-2;Moída Pá|5141|B-2;Bombom Alc.|5114|B-4;Strog. Alc.|5116|B-2
+C.Filé Chulet|5086|B-3;Assado Tiras|651|B-3;Bife Mineira|5146|B-3;Pá / Paleta|5128|B-3;Acém / Jard.|5132|B-3;Esp.Churras|5140|B-3;Brochete|5093|B-3;Bife Milanesa|5091|B-3;Bife Maminha|5118|B-4;Assado Camp.|5134|B-4;Músculo 1ª|5107|B-4;Peixinho Sanf|5142|B-4;Cubos Sopa|5133|B-3;Ossobuco|5084|B-3;Rabada E.L.|5486|B-3;Moída Pat.Esp|5098|B-2;Moída Diant.|5135|B-2;Moída Pá|5141|B-2;Bife Milanesa|5091|B-3;Bife p/ Rolê|5104|B-2
+Costela Tiras|3861|VÁC;Costela Diant|5127|VÁC;Capa de Filé|3461|VÁC;C.Filé Peça|152|VÁC;Alcatra Peça|136|VÁC;Cx.Mole Peça|157|VÁC;Patinho Peça|163|VÁC;Lagarto Peça|162|VÁC;Maminha Mat.|1957|VÁC;Fraldinha Bov|161|VÁC;Cupim Bovino|1501|VÁC;Acém Peça|165|VÁC;Peito Peça|175|VÁC;Pá Peça|173|VÁC;Kit Churrasco|3142|KIT;Moída Diant.|5135|B-2;Moída Pá|5141|B-2;Cubos Sopa|5133|B-3;Ossobuco|5084|B-3;Rabada E.L.|5486|B-3`),
+    info:[["F1 – F8 (P15–P16)","Bifeira Tradicional (Bifes & Grill) + Base Vácuo","5123 / 4828","B-3 / VÁC"],["F9 – F12 (P17)","Especiais Anatômicos & Sanfonados + Base Vácuo","5114 / 5594","B-4 / VÁC"],["F13 – F15 (P18)","Praticidade (Medalhões, Strogonoffs, Rolê) + Base","5115 / 5116","B-2 / VÁC"],["F16 – F20 (P19–P20 Topo/Olhos)","Bandejas Pretas ATM (Extra Limpo / Reserva Friboi)","5473 – 5479","ATM"],["F16 – F20 (P19–P20 Cint./Base)","Bandejas Amarelas de Preparação & Carne Moída","5098 / 5135","B-2 / B-3"]]
+  },
+  bov:{
+    title:"Bifeira Padrão (18 Colunas)",badge:"🔴 Bifeira 18 Cols",theme:"theme-bov",
+    cols:mkCols([
+      ["Churrasco","F1","#7f1d1d"],["Churrasco","F2","#7f1d1d"],["Kits/Nobre","F3","#0e223d"],["C.Filé","F4","#0e223d"],["Grill","F5","#0e223d"],["Alcatra","F6","#0e223d"],["Patinho","F7","#0e223d"],["Panela","F8","#0e223d"],["Paris","F9","#0e223d"],
+      ["B-4 Esp.","F10","#1e3a8a"],["B-4 Esp.","F11","#1e3a8a"],["B-4 Esp.","F12","#1e3a8a"],["Sanfon.","F13","#1e3a8a"],["Práticos","F14","#991b1b"],["Práticos","F15","#991b1b"],["Práticos","F16","#991b1b"],["Moída","F17","#111827"],["Moída","F18","#111827"]
+    ]),
+    rows:[{n:"PRAT. 1",s:"TOPO"},{n:"PRAT. 2",s:"OLHOS"},{n:"PRAT. 3",s:"CINTURÃO"},{n:"PRAT. 4",s:"BAIXA"},{n:"PRAT. 5",s:"BASE",b:1}],
+    cells:pg(`Pão de Alho|EAN*|PCT;Pão de Alho|EAN*|PCT;Kit Churrasco|3142|KIT;Kit c/ Cerv|1329|KIT;Kit Heineken|5217|KIT;Kit Monarca|5191|KIT;Bife Patinho|5100|B-3;Bife Cx.Mole|5092|B-3;Bife Paris|5137|B-3;Bombom Alc.|5114|B-4;Palha Lagarto|5593|B-4;Stretto L.Pl|5591|B-4;Borboleta Pá|5136|B-4;Medalhão Alc.|5115|B-2;Medalhão Mig.|5122|B-2;Strog. Chã|5095|B-2;Moída Patinho|5098|B-2;Moída Pat.E.L|5473|ATM
+Pão de Alho|EAN*|PCT;Pão de Alho|EAN*|PCT;Bife Picanha|805|B-3;Bife C.Filé|4828|B-3;Bife Ancho|4829|B-3;Bife Alcatra|5112|B-3;Bife Patinho|5100|B-3;Bife Panela|5106|B-3;Bife Paris|5137|B-3;Bombom Alc.|5114|B-4;Palha Lagarto|5593|B-4;Stretto L.Pl|5591|B-4;Borboleta Pá|5136|B-4;Bife p/ Rolê|5104|B-2;Strog. Alc.|5116|B-2;Strog. Chã|5095|B-2;Moída Patinho|5098|B-2;Moída Pat.E.L|5473|ATM
+Brochete|5093|B-3;Esp.Churras|5140|B-3;Bife Picanha|805|B-3;Bife C.Filé|4828|B-3;Bife Ancho|4829|B-3;Baby Beef|5113|B-3;Duck Beef|5101|B-3;Bife Panela|5106|B-3;Bife Lagarto|5103|B-3;Flat Beef|5594|B-4;Flan Beef|5102|B-4;Red Beef*|CRIAR*|B-4;Borboleta Pá|5136|B-4;Strog. Pat.|5476|ATM;Strog. Alc.|5116|B-2;Strog. Chã|5095|B-2;Moída Patinho|5098|B-2;Moída Pat.E.L|5473|ATM
+Bananinha|5233|B-2;Assado Tiras|651|B-3;Bife Mignon|5123|B-3;Bife C.Filé|4828|B-3;Bife Chorizo|4830|B-3;Bife Cx.Mole|5092|B-3;Bife Cx.Duro|3212*|B-3;Bife Mineira|5146|B-3;Pá / Paleta|5128|B-3;Flat Beef|5594|B-4;Flan Beef|5102|B-4;Red Beef*|CRIAR*|B-4;Maminha Sanf.|5117|B-4;Strog. Pat.|5476|ATM;Strog. Mig.|5121|B-2;Strog. Franc.|5094|B-2;Moída Diant.|5135|B-2;Acém Moído|5475|ATM
+Costela Tiras|3861|VÁC;Costela Diant|5127|VÁC;C.Filé Chulet|5086|B-3;C.Filé Grill|5480|B-3;Bife Tiras|5483|B-3;Bife Light|5090|B-3;Bife Milanesa|5091|B-3;Acém / Jard.|5132|B-3;Cubos Sopa|5133|B-3;Bife Maminha|5118|B-4;Assado Camp.|5134|B-4;Músculo 1ª|5107|B-4;Peixinho Sanf|5142|B-4;Cubos Pat.EL|5474|ATM;Bola da Pá|5139|B-2;Carne de Sol|5096|B-2;Moída Diant.|5135|B-2;Moída Pá|5141|B-2`),
+    info:[["FDS Churrasco","Picanha Na Brasa / Fatiada","1062 / 805","Vác/B-3"],["FDS Churrasco","Contra Filé Chef / Entrecôte","5500 / 799","Vácuo"],["FDS Churrasco","Prime Rib / Tomahawk Angus","3762 / 4555","Vácuo"],["FDS Churrasco","Fraldinha / Cupim Estância 92","270 / 5200","Vácuo"]]
+  },
+  sui:{
+    title:"Ilhas & Balcão Suínos",badge:"🩷 Suínos • Ilhas & Balcão",theme:"theme-sui",
+    cols:mkCols([
+      ["Ilha Temp.","F1","#0e223d"],["Ilha Temp.","F2","#0e223d"],["Ilha Temp.","F3","#0e223d"],["Ilha Ling.","F4","#0e223d"],["Ilha Ling.","F5","#0e223d"],["Ilha Bacon","F6","#0e223d"],
+      ["Balcão BDJ","F7","#be185d"],["Balcão BDJ","F8","#be185d"],["Balcão BDJ","F9","#be185d"],["Balcão BDJ","F10","#be185d"],["Balcão BDJ","F11","#be185d"],["Balcão BDJ","F12","#be185d"]
+    ]),
+    rows:[{n:"PRAT. 1",s:"TOPO"},{n:"PRAT. 2",s:"OLHOS"},{n:"PRAT. 3",s:"CINTURÃO"},{n:"PRAT. 4",s:"BASE",b:1}],
+    cells:pg(`Costela Brasa|1|VÁC;Costela Barb.|2175|VÁC;Pernil Sadia|2010|VÁC;Lombo Sadia|2205|VÁC;Picanha Seara|3905|VÁC;Copa Na Brasa|404|VÁC;Copa Lombo BDJ|4998|B-3;Bisteca Sadia|4718|B-3;Carré Suíno|951|B-3;Costela Fresca|1328|B-4;Lombo Suíno|2666|B-4;Pernil BDJ|87|B-4
+Costela Sadia|674|PCT;Costela Seara|3904|PCT;Pernil Seara|5170|VÁC;Lombo Aurora|1956|VÁC;Picanha Sadia|4717|VÁC;Panceta Seara|3929|VÁC;Copa Bife|3326|B-3;Carré Copa|600|B-3;Lombo Fatiado|355|B-3;Costela BDJ|2334|B-4;Paleta Suína|601|B-4;Pernil Picado|634|B-2
+Toscana Sadia|4241|PCT;Toscana Seara|1395|PCT;Toscana Aurora|996|PCT;Ling. Sadia|2939|PCT;Calab. Sadia|2208|PCT;Barriga Brasa|3671|VÁC;Chã Suína|604|B-3;Patinho Suíno|610|B-3;Barriga BDJ|2667|B-3;Lagarto Suíno|615|B-4;Músculo Suíno|635|B-4;Moída Suína|595|B-2
+Bacon Perdigão|2827|VÁC;Bacon Sadia|2589|VÁC;Bacon Seara|2923|VÁC;Torresmo Aur.|5278|PCT;Mignon Suíno|5152|VÁC;Panceta Cer.|4357|VÁC;Toscana BDJ|4785|B-3;Tosc. Aurora|4875|B-3;Ling. Caracol|5148|B-3;Calab. Sadia|5232|B-3;Calab. Perdigão|5231|B-3;Ossobuco Suíno|640|B-3`),
+    info:[["Ilha Temperados","Costela Brasa, Pernil, Lombo, Picanha","1 / 2010","VÁC"],["Ilha Linguiças","Toscana Sadia/Seara/Aurora, Calabresa","4241 / 1395","PCT"],["Balcão Nobres","Copa Lombo, Bisteca, Carré, Costela","4998 / 4718","B-3 / B-4"],["Balcão Dia a Dia","Pernil, Paleta, Moída Suína, Ossobuco","87 / 595","B-2 / B-4"]]
+  },
+  ave:{
+    title:"Ilhas & Balcão Aves",badge:"🟡 Aves • Ilhas & Balcão",theme:"theme-ave",
+    cols:mkCols([
+      ["Ilha Int.","F1","#0e223d"],["Ilha Int.","F2","#0e223d"],["Ilha Fest.","F3","#0e223d"],["Ilha Cong.","F4","#0e223d"],["Ilha Cong.","F5","#0e223d"],["Ilha Ling.","F6","#0e223d"],
+      ["Balcão BDJ","F7","#a16207"],["Balcão BDJ","F8","#a16207"],["Balcão BDJ","F9","#a16207"],["Balcão BDJ","F10","#a16207"],["Balcão BDJ","F11","#a16207"],["Balcão Miúdos","F12","#a16207"]
+    ]),
+    rows:[{n:"PRAT. 1",s:"TOPO"},{n:"PRAT. 2",s:"OLHOS"},{n:"PRAT. 3",s:"CINTURÃO"},{n:"PRAT. 4",s:"BASE",b:1}],
+    cells:pg(`Frango Sadia|532|PCT;Assa Fácil|5296|PCT;Galeto Sadia|751|PCT;Chester Assa|4782|PCT;Ave Supreme|1851|PCT;Fiesta Seara|994|PCT;Filé Peito|4920|B-3;Bife Peito|391|B-3;Peito Cortado|4653|B-3;Milanesa Fgo|287|B-3;Strog. Prem.|5495|B-2;Fgo Desfiado|2662|B-2
+Peito Seara 1kg|38555|PCT;Peito Cong.|229|PCT;Coxa/Sob Cong|220|PCT;Asa Cong.|217|PCT;Blesser Aurora|1945|PCT;Peru Sadia|956|PCT;Coxa/Sobrecoxa|219|B-4;Coxa s/ Osso|3734|B-3;Sobrecoxa|250|B-4;Sobrecoxa Prem|5499|B-4;Strog. Frango|2127|B-2;Coração BDJ|4880|B-2
+Drumet Cong.|221|PCT;Tulipa Cong.|1156|PCT;Coração Pct|218|PCT;Ling. Sadia|2832|PCT;Ling. Aurora|507|PCT;Ling. Seara|1617|PCT;Asa BDJ|4877|B-3;Asa Recheada|4389|B-4;Drumet BDJ|4873|B-3;Fgo Passarinho|225|B-4;Churras. Palito|1470|B-3;Coração PifPaf|572201|B-3
+Frango Sadia|532|PCT;Peito Seara 1kg|38555|PCT;Coxa/Sob Cong|220|PCT;Asa Cong.|217|PCT;Ling. Sadia|2832|PCT;Coração Pct|218|PCT;Ling. Fgo BDJ|4780|B-3;Ling. Aurora|4876|B-3;Ling. C.Vale|2300|B-3;Moela Frango|226|B-2;Fígado Frango|261|B-2;Pé de Galinha|144|B-2`),
+    info:[["Ilha Inteiros","Frango Inteiro, Assa Fácil, Chester, Galeto","532 / 5296","PCT"],["Ilha Cortes","Filé Seara 1kg, Coxa/Sob., Asa, Drumet","38555 / 220","PCT"],["Balcão Cortes","Filé Peito, Milanesa, Strogonoff, Desfiado","4920 / 5495","B-2 / B-3"],["Balcão Miúdos","Coração, Moela, Fígado, Linguiça Frango","4880 / 226","B-2 / B-3"]]
+  }
+};
+
+let currentStore="cachamorra",currentSection="pb",currentFormat="a4",mosaicGrid=2,mosaicPreviewOpen=false,state=null,catalog=[...BASE_CATALOG],editCell=null,editCol=null,dragCtx=null;
+function defPhotos(){const m=()=>({src:null,x:0,y:0,zoom:1,rot90:0,tilt:0,fit:"cover",locked:false});return{pa:m(),pb:m(),bov:m(),sui:m(),ave:m()};}
+function loadStoreState(id){
+  const r=safeGet("adonai_v7_"+id); if(r){try{const p=JSON.parse(r);if(!p.photos)p.photos=defPhotos();return p;}catch(e){}}
+  return{boards:JSON.parse(JSON.stringify(DEF_BOARDS)),photos:defPhotos(),osMeta:{num:"OS-"+id.slice(0,3).toUpperCase()+"-001",date:new Date().toISOString().slice(0,10),shift:"Manhã • Abertura",gerente:"",pereciveis:"",encarregado:"",acougueiro:"",obs:""},osTasks:[]};
+}
+function saveState(){
+  safeSet("adonai_v7_"+currentStore,JSON.stringify(state));
+  const p=document.getElementById("save-status");
+  if(p){const now=new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});p.textContent="💾 Salvo "+now;}
+}
+function saveAllNow(){
+  if(currentSection==="os")saveOSMeta();
+  saveState();
+  showToast("💾 Tudo salvo com sucesso para "+STORES.find(s=>s.id===currentStore).name+"!");
+}
+
+function initUI(){
+  const sel=document.getElementById("store-select");
+  STORES.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.name;if(s.id===currentStore)o.selected=true;sel.appendChild(o);});
+  const sc=safeGet("adonai_custom_catalog_v7"); if(sc){try{catalog=[...BASE_CATALOG,...JSON.parse(sc)];}catch(e){}}
+  // FIX 8: primeira OS silenciosa no initUI
+  if(!state) state=loadStoreState(currentStore);
+  if(!state.osTasks||!state.osTasks.length) generateOS("pb", true);
+}
+function changeStore(id){
+  // FIX 3: preservar OS ao trocar de loja
+  currentStore=id;
+  state=loadStoreState(id);
+  if(!state.osTasks||!state.osTasks.length) generateOS("pb", true);
+  renderStage();
+}
+function switchSection(sec,btn){
+  currentSection=sec;
+  // NOVO 11: inclui tab-list e esconde format-tools
+  ["tab-pa","tab-pb","tab-bov","tab-sui","tab-ave","tab-os","tab-cat","tab-list"].forEach(id=>document.getElementById(id).classList.remove("active","active-std"));
+  btn.classList.add(sec==="os"||sec==="cat"||sec==="list"?"active-std":"active");
+  const isBoard=(sec!=="os"&&sec!=="cat"&&sec!=="list");
+  document.getElementById("format-tools").style.display=isBoard?"flex":"none";
+  document.getElementById("quick-struct-tools").style.display=isBoard?"flex":"none";
+  updatePrintRule(); renderStage();
+}
+
+function renderStage(){
+  const st=STORES.find(s=>s.id===currentStore), stage=document.getElementById("stage");
+  // NOVO 11: branch para modo acougueiro
+  if(currentSection==="list"){stage.innerHTML=buildListHtml(st);return;}
+  if(currentSection==="os"){stage.innerHTML=buildOSHtml(st);loadOSMetaToForm();renderOSTable();return;}
+  if(currentSection==="cat"){stage.innerHTML=buildCatHtml();renderCatalog();return;}
+  const bKey=currentSection, b=state.boards[bKey];
+  const totCm=b.cols.reduce((a,c)=>a+(parseInt(c.cm)||0),0), totM=(totCm/100).toFixed(2).replace(".",",");
+  const tmpl=`46px repeat(${b.cols.length}, minmax(0, 1fr))`, smallFont=b.cols.length>=19;
+
+  let rowsHtml=`<div class="dyn-row hdr-row" style="grid-template-columns:${tmpl};"><div></div>`+
+    b.cols.map((c,ci)=>`<div class="col-hdr" style="background:${c.c};" onclick="openColModal('${bKey}',${ci})"><span>${esc(c.l)}</span><small>${esc(c.s)}</small></div>`).join("")+`</div>`;
+
+  b.rows.forEach((rw,ri)=>{
+    rowsHtml+=`<div class="dyn-row" style="grid-template-columns:${tmpl};"><div class="shelf-label ${rw.b?'base-lbl':''}" onclick="renameRow('${bKey}',${ri})">${esc(rw.n)}<span>${esc(rw.s)}</span></div>`;
+    b.cells[ri].forEach(([n,cd,tr],ci)=>{
+      const al=(cd.includes("*")&&cd!=="EAN*")||cd==="CRIAR";
+      // FIX 2: piso minimo de fonte 7.6px e 7.8px
+      rowsHtml+=`<div class="cell${al?' alert':''}" onclick="openEditModal('${bKey}',${ri},${ci})"><div class="cell-body"><div class="cut-name" style="font-size:${smallFont?'7.6px':'8px'}">${esc(n)}</div><div class="cut-code" style="font-size:${smallFont?'7.8px':'8px'}">${esc(cd)}</div></div><div class="tray-bar ${trayClass(tr,ri,ci,bKey)}">${esc(tr)}</div></div>`;
+    });
+    rowsHtml+=`</div>`;
+  });
+
+  let overlayHtml="";
+  if(currentFormat==="master"){
+    let cells=""; const tot=mosaicGrid*mosaicGrid;
+    for(let r=0;r<mosaicGrid;r++)for(let c=0;c<mosaicGrid;c++){
+      const n=r*mosaicGrid+c+1;
+      cells+=`<div class="mosaic-overlay-cell"><span>🧩 Master ${n}/${tot}</span></div>`;
+    }
+    overlayHtml=`<div class="mosaic-overlay" style="grid-template-columns:repeat(${mosaicGrid},1fr);grid-template-rows:repeat(${mosaicGrid},1fr);">${cells}</div>`;
+  }
+
+  const infoRows=b.info.map(([a,d,c,e])=>`<tr><td><b>${esc(a)}</b></td><td>${esc(d)}</td><td><span class="cut-code">${esc(c)}</span></td><td>${esc(e)}</td></tr>`).join("");
+  stage.innerHTML=`
+    <div class="sheet-wrap ${currentFormat==='master'?'print-hide-master':''}" id="wrap-active">
+      <div class="slide ${b.theme}${formats[currentFormat].wide?' mode-16x9':''}" id="slide-active">
+        ${overlayHtml}
+        <header class="header">
+          <div class="brand"><div class="crest"><img class="crest-img"><span class="crest-txt">BRASÃO<br>ADONAI</span></div><div class="brand-text"><strong>ADONAI</strong><span>MUITO MAIS POR VOCÊ!</span></div></div>
+          <div class="title-box"><h1>${esc(b.title)} – ${esc(st.name)}</h1><small>${esc(st.addr)}</small></div>
+          <div class="badge-impl">${b.cols.length} Frentes • ${totM}m</div>
+        </header>
+        <section class="top-section">
+          <div class="card photo-card">
+            <div class="photo-frame draggable" id="frame-${bKey}" onmousedown="startDrag(event,'${bKey}')" ontouchstart="startDrag(event,'${bKey}')">
+              <img id="img-${bKey}"><span class="lock-pill">🔒 TRAVADA</span>
+              <div id="txt-${bKey}"><strong>[ FOTO DA LOJA — CLIQUE EM "📷 FOTO" ABAIXO ]</strong><br><span>Use ↺90° se estiver de lado, estabilize, centralize e trave</span></div>
+            </div>
+            <div class="photo-tools no-print">
+              <label class="pt-btn" style="background:#0f766e;">📷 Foto<input type="file" accept="image/*" hidden onchange="loadPhoto(event,'${bKey}')"></label>
+              <button class="pt-btn" onclick="rot90('${bKey}',-90)">↺90°</button><button class="pt-btn" onclick="rot90('${bKey}',90)">↻90°</button>
+              <span>📐Estab:</span><input class="pt-range" type="range" min="-15" max="15" step="0.5" id="tilt-${bKey}" value="0" oninput="setPhotoProp('${bKey}','tilt',this.value)">
+              <button class="pt-btn" onclick="setPhotoProp('${bKey}','tilt',0)">0°</button>
+              <span>🔍Zoom:</span><input class="pt-range" type="range" min="0.5" max="2.4" step="0.05" id="zoom-${bKey}" value="1" oninput="setPhotoProp('${bKey}','zoom',this.value)">
+              <button class="pt-btn" onclick="centerPhoto('${bKey}')">🎯Centralizar</button>
+              <button class="pt-btn" onclick="toggleFit('${bKey}')">🖼️Enquadrar</button>
+              <button class="pt-btn" id="lock-btn-${bKey}" onclick="toggleLock('${bKey}')">🔓Travar</button>
+            </div>
+            <div class="photo-caption"><span>📏 ${b.cols.length} Frentes (${totM} metros) • ${b.rows.length} Níveis</span><span>Clique no cabeçalho colorido para editar/mover/excluir coluna</span></div>
+          </div>
+          <div class="card right-card">
+            <div class="section-label">Resumo Setorial &amp; Sortimento</div>
+            <table class="churrasco-table"><thead><tr><th>Zona</th><th>Descrição</th><th>Cód.</th><th>Emb.</th></tr></thead><tbody>${infoRows}</tbody></table>
+            <div class="rules-strip"><span><b>TOALETE:</b> Extra Limpo</span><span><b>PREÇO:</b> Nada sem preço</span><span><b>PEPS</b></span><span><b>RASTREABILIDADE</b></span></div>
+          </div>
+        </section>
+        <section class="grid-card">
+          <div class="board-edit-bar no-print">
+            <span>🛠️ EDIÇÃO MÁXIMA: Clique em qualquer <b>célula</b> (trocar corte) ou no <b>cabeçalho colorido</b> (mover/inserir/excluir coluna)</span>
+            <div class="bar-group">
+              <button class="btn btn-green" style="padding:2px 8px;font-size:10px;" onclick="addColumnEnd('${bKey}')">➕ Coluna</button>
+              <button class="btn btn-red" style="padding:2px 8px;font-size:10px;" onclick="removeLastCol('${bKey}')">➖ Coluna</button>
+              <button class="btn btn-green" style="padding:2px 8px;font-size:10px;" onclick="addRowEnd('${bKey}')">➕ Prateleira</button>
+              <button class="btn btn-warn" style="padding:2px 8px;font-size:10px;" onclick="removeLastRow('${bKey}')">➖ Prateleira</button>
+              <button class="btn btn-save" style="padding:2px 8px;font-size:10px;" onclick="saveAllNow()">💾 Salvar</button>
+            </div>
+          </div>
+          ${rowsHtml}
+          <!-- NOVO 10: legenda de cores -->
+          <div class="tray-legend">
+            <span><i style="background:#fee2e2;border-color:#991b1b"></i>B-2 = Preparação (strog., rolê, moída)</span>
+            <span><i style="background:#dbeafe;border-color:#1e3a8a"></i>B-3 = Bife diário</span>
+            <span><i style="background:#e0e7ff;border-color:#312e81"></i>B-4 = Especial/fino</span>
+            <span><i style="background:#111827;border-color:#ffd400"></i>ATM = Extra Limpo</span>
+            <span><i style="background:#fef3c7;border-color:#92400e"></i>VÁC = Peça</span>
+            <span><i style="background:#dcfce7;border-color:#166534"></i>PCT = Congelado/embalado</span>
+            <span><i style="background:#fef08a;border-color:#713f12"></i>KIT = Combos</span>
+          </div>
+        </section>
+        <footer class="footer-note"><span>Adonai Supermercados • ${b.cols.length} Frentes × ${b.rows.length} Níveis (${totM}m)</span><span>Padrão Implantação • Muito mais por você!</span></footer>
+      </div>
+    </div>
+    <div id="mosaic-container" class="${currentFormat==='master'?(mosaicPreviewOpen?'':'mosaic-print-only'):'hidden'}"></div>`;
+
+  applyPhotoUI(bKey);
+  if(window._crestSrc){document.querySelectorAll(".crest-img").forEach(i=>{i.src=window._crestSrc;i.style.display="block";});document.querySelectorAll(".crest-txt").forEach(t=>t.style.display="none");}
+  applyScreenScale();
+  if(currentFormat==="master") buildMosaicTiles();
+}
+
+function buildMosaicTiles(){
+  const cont=document.getElementById("mosaic-container"), orig=document.getElementById("slide-active");
+  if(!cont||!orig)return;
+  cont.innerHTML="";
+  const k=mosaicGrid, tot=k*k, tileW=278.96, tileH=197.25, sc=(0.71*k).toFixed(4);
+  const grid=document.createElement("div"); grid.className="mosaic-sheets-preview";
+  for(let r=0;r<k;r++){
+    for(let c=0;c<k;c++){
+      const num=r*k+c+1;
+      const tile=document.createElement("div"); tile.className="mosaic-tile";
+      tile.style.width=tileW+"mm"; tile.style.height=tileH+"mm";
+      const clone=orig.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.querySelectorAll("[id]").forEach(el=>el.removeAttribute("id"));
+      clone.querySelectorAll(".no-print,.mosaic-overlay").forEach(el=>el.remove());
+      clone.style.position="absolute";
+      clone.style.left=-(c*tileW)+"mm";
+      clone.style.top=-(r*tileH)+"mm";
+      clone.style.transform=`scale(${sc})`;
+      clone.style.transformOrigin="top left";
+      const badge=document.createElement("div"); badge.className="mosaic-tile-badge";
+      badge.textContent=`🧩 MASTER ${k}×${k} • FOLHA ${num}/${tot} (L${r+1},C${c+1})`;
+      tile.appendChild(clone); tile.appendChild(badge); grid.appendChild(tile);
+    }
+  }
+  cont.appendChild(grid);
+}
+function changeMosaicGrid(val){mosaicGrid=parseInt(val)||2;updateMasterInfo();renderStage();}
+function toggleMosaicPreview(){
+  mosaicPreviewOpen=!mosaicPreviewOpen;
+  const btn=document.getElementById("btn-mosaic-preview");
+  btn.textContent=mosaicPreviewOpen?"👁️ Ocultar Folhas":"👁️ Ver Folhas Separadas";
+  renderStage();
+}
+function updateMasterInfo(){
+  const k=mosaicGrid, tot=k*k, wCm=Math.round(k*28), hCm=Math.round(k*20);
+  document.getElementById("format-info").textContent=`Mosaico Master ${k}×${k} • ${tot} folhas A4 (~${wCm}×${hCm} cm)`;
+}
+
+function trayClass(t,ri,ci,bKey){
+  if(bKey==="pb"&&ci>=15&&ri>=2&&t!=="ATM")return"ama";
+  if(t==="VÁC")return"vac";if(t==="KIT")return"kit";if(t==="PCT")return"pct";if(t==="ATM")return"atm";
+  if(t==="B-2")return"b2";if(t==="B-3")return"b3";if(t==="B-4")return"b4";return"";
+}
+
+function addColumnEnd(bKey){const b=state.boards[bKey];if(!b)return;b.cols.push({l:"Nova",s:"F"+(b.cols.length+1),c:"#111827",cm:15});b.cells.forEach(r=>r.push(["Moída Pat. E.L.","5473","ATM"]));saveState();renderStage();showToast("➕ Coluna adicionada ("+b.cols.length+" frentes)!");}
+function removeLastCol(bKey){const b=state.boards[bKey];if(!b)return;if(b.cols.length<=2)return showToast("⚠️ Mínimo 2 colunas.");b.cols.pop();b.cells.forEach(r=>r.pop());saveState();renderStage();showToast("➖ Coluna removida ("+b.cols.length+" frentes).");}
+function addRowEnd(bKey){const b=state.boards[bKey];if(!b)return;b.rows.push({n:"PRAT. "+(b.rows.length+1),s:"EXTRA"});b.cells.push(b.cols.map(()=>["Vazio","---","B-3"]));saveState();renderStage();showToast("➕ Prateleira adicionada!");}
+function removeLastRow(bKey){const b=state.boards[bKey];if(!b)return;if(b.rows.length<=2)return showToast("⚠️ Mínimo 2 prateleiras.");b.rows.pop();b.cells.pop();saveState();renderStage();showToast("➖ Prateleira removida.");}
+function renameRow(bKey,ri){const b=state.boards[bKey],c=b.rows[ri],nv=prompt("Nome da Prateleira:",c.n);if(nv===null)return;const sb=prompt("Subtítulo:",c.s);if(sb===null)return;c.n=nv||c.n;c.s=sb||c.s;saveState();renderStage();}
+
+function openColModal(bKey,ci){editCol={bKey,ci};const c=state.boards[bKey].cols[ci];document.getElementById("col-modal-title").textContent=`Editar Frente ${ci+1} (${c.l})`;document.getElementById("cm-label").value=c.l;document.getElementById("cm-sub").value=c.s;document.getElementById("cm-cm").value=c.cm||15;document.getElementById("cm-color").value=c.c;document.getElementById("col-modal").classList.add("open");}
+function closeColModal(){document.getElementById("col-modal").classList.remove("open");}
+function saveColModal(){const{bKey,ci}=editCol,c=state.boards[bKey].cols[ci];c.l=document.getElementById("cm-label").value.trim()||"Setor";c.s=document.getElementById("cm-sub").value.trim()||"F"+(ci+1);c.cm=parseInt(document.getElementById("cm-cm").value)||15;c.c=document.getElementById("cm-color").value;saveState();closeColModal();renderStage();showToast("✅ Coluna salva!");}
+function moveCol(dir){const{bKey,ci}=editCol,b=state.boards[bKey],ni=ci+dir;if(ni<0||ni>=b.cols.length)return showToast("⚠️ Já está na ponta.");[b.cols[ci],b.cols[ni]]=[b.cols[ni],b.cols[ci]];b.cells.forEach(r=>{[r[ci],r[ni]]=[r[ni],r[ci]];});editCol.ci=ni;saveState();renderStage();openColModal(bKey,ni);}
+function insertColHere(off){const{bKey,ci}=editCol,b=state.boards[bKey],p=ci+off;b.cols.splice(p,0,{l:"ATM / Nova",s:"F"+(b.cols.length+1),c:"#111827",cm:15});b.cells.forEach(r=>r.splice(p,0,["Strog. E.L.","5476","ATM"]));saveState();closeColModal();renderStage();showToast("➕ Coluna inserida!");}
+function duplicateColHere(){const{bKey,ci}=editCol,b=state.boards[bKey];b.cols.splice(ci+1,0,{...b.cols[ci],s:b.cols[ci].s+"*"});b.cells.forEach(r=>r.splice(ci+1,0,[...r[ci]]));saveState();closeColModal();renderStage();showToast("📑 Duplicada!");}
+function deleteColHere(){const{bKey,ci}=editCol,b=state.boards[bKey];if(b.cols.length<=2)return showToast("⚠️ Mínimo 2 colunas.");b.cols.splice(ci,1);b.cells.forEach(r=>r.splice(ci,1));saveState();closeColModal();renderStage();showToast("🗑️ Coluna removida.");}
+
+function openEditModal(bKey,r,c){editCell={bKey,r,c};const it=state.boards[bKey].cells[r][c];document.getElementById("modal-title").textContent=`Editar • ${state.boards[bKey].cols[c].l} (${state.boards[bKey].rows[r].n})`;document.getElementById("m-search").value="";document.getElementById("m-name").value=it[0];document.getElementById("m-code").value=it[1];document.getElementById("m-tray").value=it[2];document.getElementById("m-auto-msg").textContent=`✨ Atual: ${it[0]} (${it[1]}) → ${it[2]}`;filterSuggestions();document.getElementById("edit-modal").classList.add("open");}
+function closeModal(){document.getElementById("edit-modal").classList.remove("open");}
+function filterSuggestions(){
+  const q=document.getElementById("m-search").value.trim().toLowerCase(),l=document.getElementById("m-suggest");l.innerHTML="";
+  catalog.filter(x=>!q||x.c.toLowerCase().includes(q)||x.n.toLowerCase().includes(q)||x.p.toLowerCase().includes(q)).slice(0,25)
+    .forEach(x=>{const d=document.createElement("div");d.className="suggest-item";d.innerHTML=`<span>[${esc(x.c)}] ${esc(x.n)} <small>(${esc(x.p)})</small></span><span class="tray-badge ${x.t}">${esc(x.t)}</span>`;d.onclick=()=>{document.getElementById("m-code").value=x.c;document.getElementById("m-name").value=x.n;document.getElementById("m-tray").value=x.t;document.getElementById("m-auto-msg").textContent=`⚡ ${x.c} → ${x.t}`;};l.appendChild(d);});
+  const ex=catalog.find(x=>x.c.toLowerCase()===q);if(ex){document.getElementById("m-code").value=ex.c;document.getElementById("m-name").value=ex.n;document.getElementById("m-tray").value=ex.t;document.getElementById("m-auto-msg").textContent=`⚡ Código ${ex.c} → ${ex.t}`;}
+}
+function onCodeManual(){const c=document.getElementById("m-code").value.trim().toLowerCase(),f=catalog.find(x=>x.c.toLowerCase()===c);if(f){document.getElementById("m-name").value=f.n;document.getElementById("m-tray").value=f.t;document.getElementById("m-auto-msg").textContent=`⚡ ${f.c} → ${f.n} (${f.t})`;}}
+function onNameTyping(){const t=detectTrayByName(document.getElementById("m-name").value);document.getElementById("m-tray").value=t;document.getElementById("m-auto-msg").textContent=`✨ Automático: ${t}`;}
+function saveModalCell(){const{bKey,r,c}=editCell;state.boards[bKey].cells[r][c]=[document.getElementById("m-name").value.trim()||"---",document.getElementById("m-code").value.trim()||"---",document.getElementById("m-tray").value];saveState();closeModal();renderStage();showToast("✅ Atualizado!");}
+function fillWholeCol(){const{bKey,c}=editCell,v=[document.getElementById("m-name").value.trim()||"---",document.getElementById("m-code").value.trim()||"---",document.getElementById("m-tray").value];state.boards[bKey].cells.forEach(r=>r[c]=[...v]);saveState();closeModal();renderStage();showToast("⬇️ Coluna preenchida!");}
+function clearCell(){const{bKey,r,c}=editCell;state.boards[bKey].cells[r][c]=["Vazio","---","B-3"];saveState();closeModal();renderStage();}
+
+function loadPhoto(e,k){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{state.photos[k]={src:ev.target.result,x:0,y:0,zoom:1,rot90:0,tilt:0,fit:"cover",locked:false};saveState();applyPhotoUI(k);if(currentFormat==="master")buildMosaicTiles();showToast("📷 Foto carregada!");};r.readAsDataURL(f);}
+function applyPhotoUI(k){
+  const p=state.photos[k],img=document.getElementById("img-"+k),txt=document.getElementById("txt-"+k),frm=document.getElementById("frame-"+k),lb=document.getElementById("lock-btn-"+k);
+  if(!img)return;
+  if(p&&p.src){img.src=p.src;img.style.display="block";txt.style.display="none";img.style.objectFit=p.fit||"cover";const d=(p.rot90||0)+(parseFloat(p.tilt)||0);img.style.transform=`translate(${p.x||0}px,${p.y||0}px) scale(${p.zoom||1}) rotate(${d}deg)`;}
+  else{img.style.display="none";txt.style.display="block";}
+  document.getElementById("tilt-"+k).value=p.tilt||0;document.getElementById("zoom-"+k).value=p.zoom||1;
+  document.getElementById("tilt-"+k).disabled=!!p.locked;document.getElementById("zoom-"+k).disabled=!!p.locked;
+  frm.classList.toggle("locked",!!p.locked);frm.classList.toggle("draggable",!p.locked);
+  lb.textContent=p.locked?"🔒Travada":"🔓Travar";lb.classList.toggle("locked-on",!!p.locked);
+}
+function rot90(k,d){if(state.photos[k].locked)return showToast("🔒 Destrave a imagem.");state.photos[k].rot90=((state.photos[k].rot90||0)+d)%360;saveState();applyPhotoUI(k);if(currentFormat==="master")buildMosaicTiles();}
+function setPhotoProp(k,p,v){if(state.photos[k].locked)return showToast("🔒 Travada!");state.photos[k][p]=parseFloat(v);saveState();applyPhotoUI(k);if(currentFormat==="master")buildMosaicTiles();}
+function centerPhoto(k){if(state.photos[k].locked)return showToast("🔒 Destrave.");const p=state.photos[k];p.x=0;p.y=0;p.zoom=1;p.tilt=0;saveState();applyPhotoUI(k);if(currentFormat==="master")buildMosaicTiles();}
+function toggleFit(k){if(state.photos[k].locked)return showToast("🔒 Destrave.");const p=state.photos[k];p.fit=p.fit==="contain"?"cover":"contain";saveState();applyPhotoUI(k);if(currentFormat==="master")buildMosaicTiles();}
+function toggleLock(k){state.photos[k].locked=!state.photos[k].locked;saveState();applyPhotoUI(k);showToast(state.photos[k].locked?"🔒 Travada!":"🔓 Destravada!");}
+function startDrag(e,k){const p=state.photos[k];if(!p.src||p.locked)return;const pt=e.touches?e.touches[0]:e;dragCtx={k,sx:pt.clientX,sy:pt.clientY,ox:p.x||0,oy:p.y||0};}
+window.addEventListener("mousemove",mvDrag);window.addEventListener("touchmove",mvDrag,{passive:false});
+function mvDrag(e){if(!dragCtx)return;if(e.cancelable)e.preventDefault();const pt=e.touches?e.touches[0]:e,p=state.photos[dragCtx.k];p.x=dragCtx.ox+(pt.clientX-dragCtx.sx);p.y=dragCtx.oy+(pt.clientY-dragCtx.sy);applyPhotoUI(dragCtx.k);}
+window.addEventListener("mouseup",()=>{if(dragCtx){saveState();if(currentFormat==="master")buildMosaicTiles();dragCtx=null;}});
+window.addEventListener("touchend",()=>{if(dragCtx){saveState();if(currentFormat==="master")buildMosaicTiles();dragCtx=null;}});
+
+function buildOSHtml(st){
+  // FIX 5: esc() em st.name e st.addr; NOVO 14: legenda compacta no banner da OS
+  return `<div class="os-container">
+    <div class="os-header"><div><h2>ORDEM DE SERVIÇO (OS) – ${esc(st.name.toUpperCase())}</h2><p>Endereço: ${esc(st.addr)}</p></div><div style="text-align:right;font-size:10.5px;font-weight:800;">ADONAI SUPERMERCADOS<br>Gerência • Perecíveis • Açougue</div></div>
+    <div class="os-controls no-print">
+      <div class="bar-group">
+        <button class="btn btn-pa" onclick="generateOS('pa')">📏 OS Prancha A (P1–P14)</button>
+        <button class="btn btn-pb" onclick="generateOS('pb')">🥩 OS Prancha B (15+5 ATM)</button>
+        <button class="btn btn-green" onclick="generateOS('atm')">⬛ Só ATM &amp; Moída</button>
+        <button class="btn btn-bov" onclick="generateOS('bov')">🔴 OS Bifeira 18C</button>
+        <button class="btn btn-sui" onclick="generateOS('sui')">🩷 OS Suínos</button>
+        <button class="btn btn-ave" onclick="generateOS('ave')">🟡 OS Aves</button>
+        <button class="btn" onclick="addManualOSTask()">➕ Manual</button>
+        <button class="btn" onclick="clearDoneOSTasks()">🧹 Limpar OK</button>
+      </div>
+      <select id="os-filter" onchange="renderOSTable()"><option value="ALL">Todas</option><option value="ATM">Só ATM</option><option value="B-2">Só B-2</option><option value="B-3">Só B-3</option><option value="B-4">Só B-4</option><option value="VÁC">Só Vácuo</option><option value="PCT">Só PCT</option><option value="KIT">Só KIT</option></select>
+    </div>
+    <div class="os-summary-bar"><span>📦 BANDEJAS:</span><span class="os-sum-pill">ATM: <b id="sum-atm">0</b></span><span class="os-sum-pill">B-2: <b id="sum-b2">0</b></span><span class="os-sum-pill">B-3: <b id="sum-b3">0</b></span><span class="os-sum-pill">B-4: <b id="sum-b4">0</b></span><span class="os-sum-pill">VÁC: <b id="sum-vac">0</b></span><span class="os-sum-pill">PCT: <b id="sum-pct">0</b></span><span class="os-sum-pill">Total: <b id="sum-tot">0</b></span><span style="margin-left:auto;font-size:9.5px;font-weight:700;color:#ffd400;">B-2 Prep • B-3 Diário • B-4 Especial • ATM Extra Limpo • VÁC Peça • PCT Congelado • KIT Combo</span></div>
+    <div class="os-meta-grid">
+      <div class="os-field"><label>Nº OS</label><input type="text" id="os-num" oninput="saveOSMeta()"></div>
+      <div class="os-field"><label>Data</label><input type="date" id="os-date" oninput="saveOSMeta()"></div>
+      <div class="os-field"><label>Turno</label><select id="os-shift" onchange="saveOSMeta()"><option>Manhã • Abertura</option><option>Tarde • Reposição</option><option>FDS / Churrasco</option><option>Implantação</option></select></div>
+      <div class="os-field"><label>Gerente Loja</label><input type="text" id="os-gerente" oninput="saveOSMeta()"></div>
+      <div class="os-field"><label>Ger. Perecíveis</label><input type="text" id="os-pereciveis" oninput="saveOSMeta()"></div>
+      <div class="os-field"><label>Encarregado</label><input type="text" id="os-encarregado" oninput="saveOSMeta()"></div>
+      <div class="os-field"><label>Açougueiro(s)</label><input type="text" id="os-acougueiro" oninput="saveOSMeta()"></div>
+      <div class="os-field"><label>Obs. Gerência</label><input type="text" id="os-obs" oninput="saveOSMeta()"></div>
+    </div>
+    <div class="os-table-wrap"><table class="os-table"><thead><tr><th style="width:17%;">Setor / Frente</th><th style="width:7%;">Cód.</th><th style="width:23%;">Corte / Produto</th><th style="width:7%;">Emb.</th><th style="width:5%;">Frt.</th><th style="width:11%;">Meta (Kg/Bdj)</th><th style="width:14%;">Responsável</th><th style="width:12%;">Status</th><th class="no-print" style="width:4%;"></th></tr></thead><tbody id="os-tbody"></tbody></table></div>
+    <div class="os-footer">
+      <div class="os-checks"><label><input type="checkbox"> Toalete Padrão</label><label><input type="checkbox"> Aparas p/ Moída</label><label><input type="checkbox"> NADA SEM PREÇO</label><label><input type="checkbox"> PEPS OK</label><label><input type="checkbox"> Rastreabilidade OK</label></div>
+      <div class="os-signs"><div class="sign-box">Gerência da Loja<small>Aprovação</small></div><div class="sign-box">Gerente de Perecíveis<small>Alinhamento &amp; Quebra</small></div><div class="sign-box">Encarregado do Açougue<small>Execução &amp; Conferência</small></div></div>
+    </div>
+  </div>`;
+}
+function loadOSMetaToForm(){const m=state.osMeta;["num","date","shift","gerente","pereciveis","encarregado","acougueiro","obs"].forEach(k=>{const el=document.getElementById("os-"+k);if(el)el.value=m[k]||"";});}
+function saveOSMeta(){const m={};["num","date","shift","gerente","pereciveis","encarregado","acougueiro","obs"].forEach(k=>{const el=document.getElementById("os-"+k);if(el)m[k]=el.value;});state.osMeta=m;saveState();}
+function generateOS(mode, silent = false){
+  // FIX 3: preservar meta, resp, status e parametro silent
+  const prev=new Map((state.osTasks||[]).map(t=>[t.code+"|"+t.name+"|"+t.tray,t]));
+  const map=new Map(), add=(z,n,c,t)=>{if(!n||n==="Vazio"||c==="---")return;const k=c+"|"+n+"|"+t;if(!map.has(k)){const old=prev.get(k);map.set(k,{zone:z,code:c,name:n,tray:t,fronts:1,meta:old?old.meta:"",resp:old?old.resp:(state.osMeta.acougueiro||""),status:old?old.status:"Pendente"});}else map.get(k).fronts++;};
+  if(mode==="atm"){
+    const b=state.boards.pb;
+    b.cells.forEach((row,r)=>row.forEach(([n,c,t],col)=>{if(t==="ATM"||/MO[IÍ]D/i.test(n)||col>=15)add(`${b.cols[col].s} • ${b.rows[r].n}`,n,c,t);}));
+  }else{
+    const b=state.boards[mode]||state.boards.pb;
+    b.cells.forEach((row,r)=>row.forEach(([n,c,t],col)=>add(`${b.cols[col].s} ${b.cols[col].l} • ${b.rows[r].n}`,n,c,t)));
+  }
+  state.osTasks=Array.from(map.values());saveState();if(currentSection==="os")renderOSTable();
+  if(!silent)showToast("⚡ OS gerada ("+state.osTasks.length+" itens)!");
+}
+function addManualOSTask(){state.osTasks.unshift({zone:"Geral",code:"---",name:"Nova Tarefa",tray:"B-2",fronts:1,meta:"",resp:state.osMeta.acougueiro||"",status:"Pendente"});saveState();renderOSTable();}
+function clearDoneOSTasks(){state.osTasks=state.osTasks.filter(t=>t.status!=="Conferido");saveState();renderOSTable();}
+function renderOSTable(){
+  const tb=document.getElementById("os-tbody");if(!tb)return;
+  const cnt={"B-2":0,"B-3":0,"B-4":0,"ATM":0,"VÁC":0,"PCT":0,"KIT":0};
+  state.osTasks.forEach(t=>{if(cnt[t.tray]!==undefined)cnt[t.tray]++;});
+  ["b2","b3","b4","atm","vac","pct"].forEach(k=>document.getElementById("sum-"+k).textContent=cnt[k==="vac"?"VÁC":k==="atm"?"ATM":k==="pct"?"PCT":k.toUpperCase().replace("B","B-")]);
+  document.getElementById("sum-tot").textContent=state.osTasks.length;
+  const flt=document.getElementById("os-filter").value;tb.innerHTML="";
+  state.osTasks.map((t,idx)=>({t,idx})).filter(({t})=>flt==="ALL"||t.tray===flt).forEach(({t,idx})=>{
+    const tr=document.createElement("tr");
+    // FIX 5: esc() nos campos da OS
+    tr.innerHTML=`<td><input type="text" value="${esc(t.zone)}" onchange="updTask(${idx},'zone',this.value)"></td><td><input type="text" value="${esc(t.code)}" onchange="updTaskCode(${idx},this.value)" style="font-weight:800;text-align:center;"></td><td><input type="text" value="${esc(t.name)}" onchange="updTaskName(${idx},this.value)" style="font-weight:700;"></td><td style="text-align:center;"><span class="tray-badge ${esc(t.tray)}">${esc(t.tray)}</span></td><td style="text-align:center;font-weight:800;">${t.fronts}</td><td><input type="text" value="${esc(t.meta)}" placeholder="Kg/Bdj" onchange="updTask(${idx},'meta',this.value)"></td><td><input type="text" value="${esc(t.resp)}" onchange="updTask(${idx},'resp',this.value)"></td><td><select onchange="updTask(${idx},'status',this.value)"><option ${t.status==='Pendente'?'selected':''}>Pendente</option><option ${t.status==='Em Produção'?'selected':''}>Em Produção</option><option ${t.status==='Abastecido'?'selected':''}>Abastecido</option><option ${t.status==='Conferido'?'selected':''}>Conferido</option></select></td><td class="no-print" style="text-align:center;"><button class="btn btn-warn" style="padding:2px 6px;" onclick="delTask(${idx})">✖</button></td>`;
+    tb.appendChild(tr);
+  });
+}
+function updTask(i,f,v){state.osTasks[i][f]=v;saveState();}
+function updTaskCode(i,v){state.osTasks[i].code=v;const f=catalog.find(x=>x.c.toLowerCase()===v.trim().toLowerCase());if(f){state.osTasks[i].name=f.n;state.osTasks[i].tray=f.t;}saveState();renderOSTable();}
+function updTaskName(i,v){state.osTasks[i].name=v;state.osTasks[i].tray=detectTrayByName(v);saveState();renderOSTable();}
+function delTask(i){state.osTasks.splice(i,1);saveState();renderOSTable();}
+
+// NOVO 11: buildListHtml() Modo Acougueiro
+function buildListHtml(st){
+  const b=state.boards.pb||state.boards[currentSection==='list'?'pb':currentSection];
+  let html=`<div class="list-sheet"><div class="list-hdr"><div><strong>📝 MODO AÇOUGUEIRO</strong></div><div>${esc(st.name)} • ${esc(st.addr)}</div></div>`;
+  b.rows.forEach((rw,ri)=>{
+    html+=`<div class="list-shelf"><div class="list-shelf-title">${esc(rw.n)} — ${esc(rw.s)}</div>`;
+    b.cells[ri].forEach(([n,c,t],ci)=>{
+      if(n==="Vazio"||c==="---")return;
+      html+=`<div class="list-line"><span class="list-front">${esc(b.cols[ci].s)}</span><span class="list-name">${esc(n)}</span><span class="list-code">${esc(c)}</span><span class="list-tray tray-badge ${esc(t)}">${esc(t)}</span></div>`;
+    });
+    html+=`</div>`;
+  });
+  html+=`</div>`;
+  return html;
+}
+
+// NOVO 12: printDoorLabels() Etiquetas de Porta
+function printDoorLabels(){
+  const b=state.boards[currentSection==='list'||currentSection==='os'||currentSection==='cat'?'pb':currentSection];
+  const grupos={};
+  b.cols.forEach(c=>{
+    const m=(c.s||"").match(/P\d+/);
+    const pref=m?m[0]:c.s;
+    const key=pref+"|"+c.l+"|"+c.c;
+    if(!grupos[key])grupos[key]={pref,l:c.l,cor:c.c,count:0};
+    grupos[key].count++;
+  });
+  const lista=Object.values(grupos);
+  const cardsHtml=lista.map(g=>{
+    const rng=g.count>1?g.pref:g.pref;
+    return `<div class="label-card" style="border-color:${g.cor}"><div class="label-title" style="background:${g.cor}">${esc(rng)}</div><div class="label-sub">${esc(g.l.toUpperCase())}</div></div>`;
+  }).join("");
+  const w=window.open("","_blank");
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Etiquetas de Porta — ${esc(state.boards.pb?.title||"Adonai")}</title><style>@page{size:A4 portrait;margin:10mm;}body{font-family:'Segoe UI',Arial,sans-serif;margin:0;padding:10mm;}.hdr{text-align:center;margin-bottom:10mm;}.hdr h1{font-size:18px;color:#0e223d;margin:0 0 4px;}.hdr p{font-size:11px;color:#475569;margin:0;}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10mm;}.label-card{border:3px solid #0e223d;border-radius:8px;overflow:hidden;min-height:55mm;display:flex;flex-direction:column;}.label-title{color:#fff;font-size:26px;font-weight:900;text-align:center;padding:8px 4px;letter-spacing:2px;}.label-sub{flex:1;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#0e223d;padding:6px;}.print-btn{position:fixed;top:10px;right:10px;background:#ffd400;color:#0e223d;border:2px solid #0e223d;padding:8px 14px;font-weight:900;cursor:pointer;border-radius:6px;}@media print{.print-btn{display:none;}}</style></head><body><button class="print-btn" onclick="window.print()">🖨️ IMPRIMIR</button><div class="hdr"><h1>ETIQUETAS DE PORTA — AÇOUGUE ADONAI</h1><p>${esc(b.title)}</p></div><div class="grid">${cardsHtml}</div></body></html>`);
+  w.document.close();
+}
+
+// FIX 9: validar codigos
+function validateCodes(){
+  const usados=new Set();
+  Object.values(state.boards).forEach(b=>{
+    b.cells.forEach(row=>{
+      row.forEach(([n,c,t])=>{
+        if(c&&c!=="---"&&!c.includes("*")&&c!=="EAN")usados.add(c.trim());
+      });
+    });
+  });
+  const cat=new Set(catalog.map(x=>x.c.trim()));
+  const faltando=[...usados].filter(c=>!cat.has(c)).sort();
+  if(!faltando.length){showToast("✅ 100% dos códigos validados.");return;}
+  if(confirm("Códigos no planograma SEM correspondência no catálogo:\n\n"+faltando.join(", ")+"\n\nExportar CSV?")){
+    const csv="codigo_no_planograma\n"+faltando.join("\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="codigos_faltando_"+currentStore+".csv";
+    a.click();
+  }
+}
+
+// NOVO 13: smartPrint
+function smartPrint(){
+  const b=state.boards[currentSection];
+  if(b&&b.cols.length>=16&&currentFormat==='a4'){
+    if(confirm("Prancha com "+b.cols.length+" frentes. A4 ficará ilegível. Trocar para A3 (ou use Master Mosaico)?")){
+      const btnA3=document.querySelectorAll("#format-tools .btn")[1];
+      setFormat('a3',btnA3);
+    }
+  }
+  window.print();
+}
+
+// FIX 7: option Diversos no select do catalogo
+function buildCatHtml(){return `<div class="cat-container"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;"><h2 style="font-size:17px;color:#0e223d;">📚 Catálogo Inteligente (Bovinos + Suínos + Aves)</h2><input type="text" id="cat-search" placeholder="🔎 Filtrar..." style="background:#fff;color:#0f172a;border:2px solid #0e223d;min-width:240px;" oninput="renderCatalog()"></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;background:#f1f5f9;padding:8px;border-radius:6px;"><input type="text" id="new-code" placeholder="Cód." style="background:#fff;color:#0f172a;width:90px;"><input type="text" id="new-name" placeholder="Nome Produto" style="background:#fff;color:#0f172a;flex:1;" oninput="previewNewTray()"><select id="new-prot" style="background:#fff;color:#0f172a;width:110px;"><option value="Bovinos">🔴 Bovinos</option><option value="Suínos">🩷 Suínos</option><option value="Aves">🟡 Aves</option><option value="Diversos">⚪ Diversos</option></select><select id="new-tray" style="background:#fff;color:#0f172a;width:95px;"><option>B-2</option><option selected>B-3</option><option>B-4</option><option>ATM</option><option>VÁC</option><option>PCT</option><option>KIT</option></select><button class="btn btn-green" onclick="addCatalogItem()">➕ Salvar</button></div><table class="cat-table"><thead><tr><th>Código</th><th>Produto</th><th>Proteína</th><th>Embalagem</th></tr></thead><tbody id="cat-tbody"></tbody></table></div>`;}
+function renderCatalog(){const tb=document.getElementById("cat-tbody");if(!tb)return;const q=document.getElementById("cat-search").value.trim().toLowerCase();tb.innerHTML="";catalog.filter(x=>!q||x.c.toLowerCase().includes(q)||x.n.toLowerCase().includes(q)||x.p.toLowerCase().includes(q)||x.t.toLowerCase().includes(q)).forEach(x=>{const cor=x.p==="Bovinos"?"🔴":x.p==="Suínos"?"🩷":x.p==="Diversos"?"⚪":"🟡";tb.innerHTML+=`<tr><td><b>${esc(x.c)}</b></td><td>${esc(x.n)}</td><td>${cor} ${esc(x.p)}</td><td><span class="tray-badge ${esc(x.t)}">${esc(x.t)}</span></td></tr>`;});}
+function previewNewTray(){document.getElementById("new-tray").value=detectTrayByName(document.getElementById("new-name").value);}
+function addCatalogItem(){const c=document.getElementById("new-code").value.trim(),n=document.getElementById("new-name").value.trim(),p=document.getElementById("new-prot").value,t=document.getElementById("new-tray").value;if(!c||!n)return showToast("⚠️ Preencha código e nome.");const it={c,n,t,p};catalog.unshift(it);const sv=JSON.parse(safeGet("adonai_custom_catalog_v7")||"[]");sv.unshift(it);safeSet("adonai_custom_catalog_v7",JSON.stringify(sv));document.getElementById("new-code").value="";document.getElementById("new-name").value="";renderCatalog();showToast("✅ Salvo!");}
+
+const formats={
+  a4:{label:'A4 Paisagem • 297 × 210 mm (Enquadramento Centralizado)',css:'@page{size:A4 landscape;margin:4mm;}',pZoom:0.71,boxW:'288mm',boxH:'200mm',w:1485,h:1050,wide:false},
+  a3:{label:'A3 Mural • 420 × 297 mm',css:'@page{size:A3 landscape;margin:5mm;}',pZoom:1.01,boxW:'408mm',boxH:'285mm',w:1485,h:1050,wide:false},
+  a2:{label:'A2 Cartaz • 594 × 420 mm',css:'@page{size:594mm 420mm;margin:6mm;}',pZoom:1.43,boxW:'580mm',boxH:'406mm',w:1485,h:1050,wide:false},
+  a1:{label:'A1 Painel • 841 × 594 mm',css:'@page{size:841mm 594mm;margin:8mm;}',pZoom:2.02,boxW:'822mm',boxH:'575mm',w:1485,h:1050,wide:false},
+  '16x9':{label:'Widescreen 16:9 • 1600 × 900 px',css:'@page{size:423mm 238mm;margin:0;}',pZoom:1.00,boxW:'423mm',boxH:'238mm',w:1600,h:900,wide:true},
+  master:{label:'Mosaico Master • Várias Folhas A4',css:'@page{size:A4 landscape;margin:4mm;}',pZoom:0.71,boxW:'288mm',boxH:'200mm',w:1485,h:1050,wide:false}
+};
+function updatePrintRule(){document.getElementById("dynamic-page-style").textContent=(currentSection==="os"||currentSection==="cat"||currentSection==="list")?"@page{size:A4 portrait;margin:8mm;}":formats[currentFormat].css;}
+function setFormat(fmt,btn){
+  // FIX 2: alerta A4 com >= 16 colunas
+  if(fmt==='a4'&&currentSection!=='os'&&currentSection!=='cat'&&currentSection!=='list'){
+    const b=state.boards[currentSection];
+    if(b&&b.cols.length>=16){
+      if(confirm("Esta prancha tem "+b.cols.length+" frentes. Imprimir em A4 ficará ilegível. Trocar para A3?")){
+        const btnA3=document.querySelectorAll("#format-tools .btn")[1];
+        return setFormat('a3',btnA3);
+      }
+    }
+  }
+  currentFormat=fmt;
+  document.querySelectorAll("#format-tools .btn").forEach(b=>b.classList.remove("active-std"));
+  if(btn)btn.classList.add("active-std");
+  const isM=(fmt==="master");
+  document.getElementById("mosaic-grid-sel").style.display=isM?"inline-block":"none";
+  document.getElementById("btn-mosaic-preview").style.display=isM?"inline-block":"none";
+  if(isM) updateMasterInfo();
+  else document.getElementById("format-info").textContent=formats[fmt].label;
+  updatePrintRule(); renderStage();
+}
+function applyScreenScale(){const w=document.getElementById("wrap-active"),s=document.getElementById("slide-active");if(!w||!s)return;const cfg=formats[currentFormat],sc=Math.min(1,(window.innerWidth-36)/cfg.w);w.style.width=`${Math.round(cfg.w*sc)}px`;w.style.height=`${Math.round(cfg.h*sc)}px`;s.style.transform=`scale(${sc})`;}
+window.addEventListener("beforeprint",()=>{
+  updatePrintRule();
+  if(currentFormat==="master") buildMosaicTiles();
+  const w=document.getElementById("wrap-active"),s=document.getElementById("slide-active");
+  if(w&&s&&currentFormat!=="master"){const cfg=formats[currentFormat];w.style.width=cfg.boxW;w.style.height=cfg.boxH;s.style.transform=`scale(${cfg.pZoom})`;}
+});
+window.addEventListener("afterprint",applyScreenScale);window.addEventListener("resize",applyScreenScale);
+
+function exportBackup(){const b=new Blob([JSON.stringify({store:currentStore,state},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`adonai_${currentStore}.json`;a.click();}
+function importBackup(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.state){state=d.state;saveState();renderStage();showToast("📂 Importado!");}}catch(er){showToast("❌ Inválido.");}};r.readAsText(f);}
+function loadCrest(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{window._crestSrc=ev.target.result;renderStage();showToast("🦁 Brasão aplicado!");};r.readAsDataURL(f);}
+
+initUI();
+changeStore("cachamorra");
+</script>
+</body>
+</html>

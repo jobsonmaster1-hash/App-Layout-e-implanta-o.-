@@ -1,0 +1,225 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated technician or administrator profile synced via Google Sign-In.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document path."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google profile."
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified Google account email address."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional avatar URL."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["technician", "admin"],
+          "description": "Authorization role; defaults to technician on creation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "StoreWorkspace": {
+      "title": "StoreWorkspace",
+      "description": "Full Adonai butcher store planogram workspace including boards, OS tasks, book notes, and cut sheets encoded without nested arrays.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "storeId": {
+          "type": "string",
+          "description": "Normalized Adonai store identifier."
+        },
+        "bovSyncWithPb": {
+          "type": "boolean"
+        },
+        "summarySyncWithBoard": {
+          "type": "boolean"
+        },
+        "osSource": {
+          "type": "string",
+          "enum": ["pa", "pb", "bov", "sui", "ave", "atm"]
+        },
+        "boards": {
+          "type": "object",
+          "description": "Map of pa, pb, bov, sui, ave boards with cellRows and infoRows."
+        },
+        "photos": {
+          "type": "object",
+          "description": "Photo framing transforms and optional lightweight image references per board."
+        },
+        "boardFrames": {
+          "type": "object",
+          "description": "Complementary board frames per board."
+        },
+        "boardLayout": {
+          "type": "object",
+          "description": "Visibility toggles for photo, summary, and grid sections."
+        },
+        "osMeta": {
+          "type": "object",
+          "description": "Order of service leadership and date metadata."
+        },
+        "osTasks": {
+          "type": "array",
+          "description": "Production & rupture OS tasks."
+        },
+        "osChecks": {
+          "type": "object",
+          "description": "Checklist flags keyed by task check id."
+        },
+        "doorLabels": {
+          "type": "object",
+          "description": "Synchronized Door Labels source, capacity, overrides, and logo settings."
+        },
+        "bookTitle": {
+          "type": "string"
+        },
+        "bookNotes": {
+          "type": "object"
+        },
+        "bookExtras": {
+          "type": "array",
+          "description": "Book extra photo records with framing transforms and media references."
+        },
+        "cutSheets": {
+          "type": "array"
+        },
+        "islands": {
+          "type": "array",
+          "description": "Bounded list (max 30) of numbered frozen/display island units with modular bay counts (1x1m default), dual heads (cab_1/cab_2), optional aerial shelf, and flat item lists (max 120 per island, no nested arrays)."
+        },
+        "butcherCounter": {
+          "type": "object",
+          "description": "Editable Boutique de Carnes butcher counter layout with preset (36_4x3x3 or 25_5x5), overhead hook bays (max 6), refrigerated tray modules (max 8), optional lowerAcrylic side-by-side tubs (Frango Fresco | Linguiça Toscana, max 20 each), scales count (1-8), and optional 45-degree corner module."
+        },
+        "completion": {
+          "type": "object"
+        },
+        "mediaClipped": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "storeId", "boards", "photos", "osMeta", "osTasks", "createdAt", "updatedAt"]
+    },
+    "CompletedStoreSummary": {
+      "title": "CompletedStoreSummary",
+      "description": "Completed store milestone card and readiness KPIs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "storeName": { "type": "string" },
+        "storeAddr": { "type": "string" },
+        "completedAt": { "type": "string" },
+        "completedBy": { "type": "string" },
+        "notes": { "type": "string" },
+        "gerente": { "type": "string" },
+        "pereciveis": { "type": "string" },
+        "encarregado": { "type": "string" },
+        "acougueiro": { "type": "string" },
+        "metrics": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "storeId", "storeName", "completedAt", "metrics", "createdAt", "updatedAt"]
+    },
+    "UserCatalogSettings": {
+      "title": "UserCatalogSettings",
+      "description": "Custom catalog cuts added by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "customItems": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "customItems", "createdAt", "updatedAt"]
+    },
+    "UserWorkspacePreferences": {
+      "title": "UserWorkspacePreferences",
+      "description": "Synced cross-device workspace preferences such as active store, crest logo reference, and custom added stores.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "lastStoreId": { "type": "string" },
+        "crestSrc": { "type": "string" },
+        "customStores": {
+          "type": "array",
+          "description": "Bounded list (max 100) of user-registered custom stores { id, name, addr, osCode? }."
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "createdAt", "updatedAt"]
+    },
+    "UserMediaAsset": {
+      "title": "UserMediaAsset",
+      "description": "Compact JPEG/PNG/WebP image asset referenced by Book, cut sheets, board frames, and crest across devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "mediaId": { "type": "string" },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp"] },
+        "dataUrl": { "type": "string" },
+        "byteLength": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mediaId", "mimeType", "dataUrl", "byteLength", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user profile document (stores PII like email securely)."
+    },
+    "/users/{userId}/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/StoreWorkspace" },
+      "description": "Per-store planogram workspace synced for the authenticated user."
+    },
+    "/users/{userId}/completedStores/{storeId}": {
+      "schema": { "$ref": "#/entities/CompletedStoreSummary" },
+      "description": "Completed store delivery record synced for the authenticated user."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserCatalogSettings" },
+      "description": "User workspace settings including custom catalog and cross-device preferences."
+    },
+    "/users/{userId}/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/UserMediaAsset" },
+      "description": "Content-addressed compressed image assets synced across user devices."
+    }
+  }
+}

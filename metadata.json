@@ -1,0 +1,8 @@
+{
+  "name": "Remix Adonai Studio v7.1",
+  "description": "Planograma de açougue, edição de fotos das lojas, mosaico Master, ordem de serviço e catálogo inteligente Adonai Supermercados.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
